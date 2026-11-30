@@ -47,6 +47,22 @@
     ],
     "tolerancia_energia": { "principal": 0.10, "ampliada": 0.15, "minimo_candidatos": 3 },
     "alternativas_por_comida": { "min": 3, "max": 5 },
+    "ranking": {
+      "nota": "ACT-11: similitud coseno entre [proteína, carbohidratos, grasa] en gramos del candidato y la meta de la comida. Se eligen de 3 a 5 alternativas con similitud >= 0,85 sin repetir grupo (grupo del alimento; en platos, el grupo que más proteína aporta, o, si la proteína es menos del 10 % de la energía del plato (postres, panes), el que más energía aporta sin contar la grasa de cocina). Desempate: más cerca de la meta de energía (el plan decía 'menor costo', pero se quitó el presupuesto)",
+      "penalizacion_ig_sin_dato_diabetes": 0.05,
+      "similitud_minima": 0.85,
+      "grupo_plato_proteina_min_pct_energia": 0.10,
+      "grupo_plato_no_cuentan_por_energia": ["GRA", "SAL"],
+      "ig_no_aplica_carbohidratos_menos_de_g_100g": 5
+    },
+    "combinaciones": {
+      "nota": "ACT-11: en estas comidas un solo alimento casi nunca llega a la energía (una fruta tiene ~55 kcal y el desayuno pide 350 o más). Se arman combinaciones de una base y un acompañamiento de grupos distintos; cada parte cumple sola todas las reglas del filtro y la suma queda en ±10 % (o ±15 %) de la meta",
+      "comidas": ["desayuno"],
+      "base": ["CER", "HUE", "LAC", "LEG"],
+      "acompanamiento": ["FRU", "LAC"],
+      "multiplicadores_base": [0.5, 1, 1.5, 2],
+      "multiplicadores_acompanamiento": [1, 2]
+    },
     "multiplicadores_porcion": {
       "nota": "ACT-10: la porción típica se puede ajustar a media, una, una y media o dos para acercarse a la meta de la comida",
       "alimento": [0.5, 1, 1.5, 2],
@@ -106,6 +122,19 @@
       "excluir_clasificacion": ["excluida (ingredientes no disponibles)"],
       "excluir_calidad_nutricional": ["baja"],
       "excluir_revisar": true
+    },
+    "alimentos_excluidos": {
+      "nota": "ACT-11: no son para adultos (la app es para 18 a 80 años). Nombre en minúsculas y sin tildes",
+      "patrones": ["leche, materna", "^cereal para ninos"]
+    },
+    "grupos_motor": {
+      "nota": "ACT-11: grupo que usa el motor para la variedad y para el grupo de los platos. No cambia la base: corrige alimentos que la tabla de Ecuador pone en un grupo que confunde. Se aplica al nombre en minúsculas y sin tildes",
+      "reasignar": [
+        { "desde": "CAR", "hacia": "HUE", "nombre": "Huevos", "patron": "^huevo" },
+        { "desde": "BEB", "hacia": "GRA", "patron": "^(aceite|achiote, aceite)" },
+        { "desde": "SNA", "hacia": "BEB", "patron": "^(bebida|chicha|cafe)" },
+        { "desde": "SNA", "hacia": "SAL", "nombre": "Salsas y condimentos", "patron": "^salsa" }
+      ]
     }
   },
   "caso_prueba_act08": {

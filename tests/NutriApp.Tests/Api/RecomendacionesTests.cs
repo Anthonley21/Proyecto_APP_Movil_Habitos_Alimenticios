@@ -100,3 +100,73 @@ public class RecomendacionesTests(FabricaApiConCatalogo api) : IClassFixture<Fab
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync(Url + consulta)).StatusCode);
     }
 }
+
+/// <summary>ACT-11 · GET /api/recomendaciones/alternativas</summary>
+public class AlternativasTests(FabricaApiConCatalogo api) : IClassFixture<FabricaApiConCatalogo>
+{
+    private const string Url = "/api/recomendaciones/alternativas";
+
+    [Fact]
+    public async Task Sin_token_da_401() =>
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(Url)).StatusCode);
+
+    [Fact]
+    public async Task Sin_perfil_da_404()
+    {
+        var (c, _, _) = await api.ClienteAutenticado();
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync(Url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Perfil_del_plan_da_de_3_a_5_alternativas_ordenadas_y_sin_repetir_grupo()
+    {
+        var (c, _, _) = await api.ClienteAutenticado();
+        (await c.PostAsJsonAsync("/api/perfil", FabricaApi.PerfilDelPlan(FabricaApi.Hoy))).EnsureSuccessStatusCode();
+
+        var r = await c.GetAsync(Url);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var json = await r.Content.ReadFromJsonAsync<JsonElement>();
+        var comidas = json.GetProperty("comidas").EnumerateArray().ToList();
+        Assert.Equal(4, comidas.Count);
+
+        // almuerzo: meta 493,5 kcal → 24,7 g proteína, 61,7 g carbohidratos, 16,5 g grasa
+        var macros = comidas[1].GetProperty("metaMacros");
+        Assert.Equal(24.7, macros.GetProperty("proteinaG").GetDouble());
+
+        foreach (var comida in comidas)
+        {
+            var alt = comida.GetProperty("alternativas").EnumerateArray().ToList();
+            Assert.InRange(alt.Count, 3, 5);
+            var puntajes = alt.Select(a => a.GetProperty("puntaje").GetDouble()).ToList();
+            Assert.Equal(puntajes.OrderByDescending(x => x), puntajes);
+            var grupos = alt.Where(a => !a.GetProperty("grupoRepetido").GetBoolean()).Select(a => a.GetProperty("grupo").GetString()).ToList();
+            Assert.Equal(grupos.Count, grupos.Distinct().Count());
+            Assert.All(alt, a => Assert.False(string.IsNullOrEmpty(a.GetProperty("nombreGrupo").GetString())));
+        }
+    }
+
+    [Fact]
+    public async Task El_desayuno_trae_combinaciones_con_sus_dos_partes()
+    {
+        var (c, _, _) = await api.ClienteAutenticado();
+        (await c.PostAsJsonAsync("/api/perfil", FabricaApi.PerfilDelPlan(FabricaApi.Hoy))).EnsureSuccessStatusCode();
+
+        var json = await (await c.GetAsync(Url + "?comida=desayuno")).Content.ReadFromJsonAsync<JsonElement>();
+        var alt = Assert.Single(json.GetProperty("comidas").EnumerateArray()).GetProperty("alternativas").EnumerateArray().ToList();
+        var combinacion = alt.First(a => a.GetProperty("tipo").GetString() == "combinacion");
+        var partes = combinacion.GetProperty("componentes").EnumerateArray().ToList();
+        Assert.Equal(2, partes.Count);
+        Assert.Equal(combinacion.GetProperty("kcal").GetDouble(), partes.Sum(p => p.GetProperty("kcal").GetDouble()), 0);
+        // un alimento solo no trae componentes
+        Assert.All(alt.Where(a => a.GetProperty("tipo").GetString() != "combinacion"),
+            a => Assert.Equal(JsonValueKind.Null, a.GetProperty("componentes").ValueKind));
+    }
+
+    [Fact]
+    public async Task Comida_desconocida_da_400()
+    {
+        var (c, _, _) = await api.ClienteAutenticado();
+        (await c.PostAsJsonAsync("/api/perfil", FabricaApi.PerfilDelPlan(FabricaApi.Hoy))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync(Url + "?comida=brunch")).StatusCode);
+    }
+}

@@ -12,19 +12,34 @@ public sealed record AlimentoMotor(
     double? AzucaresPor100, double? SodioMgPor100, int? IndiceGlucemico, string CategoriaIG,
     bool EsProductoDeMarca, bool AptoMotor,
     string PorcionDescripcion, double PorcionGramos,
-    IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida)
+    IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida,
+    string? GrupoMotor = null)
 {
     public bool EsLiquido => UnidadBase.Contains("ml", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>ACT-11 · Se toma como bebida: por 100 ml o su porción es un vaso (la leche y la bebida de soya están por 100 g).</summary>
+    public bool EsBebida => EsLiquido || PorcionDescripcion.Contains("vaso", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// ACT-11 · Grupo para la variedad: el de la tabla (GrupoCodigo), salvo las reasignaciones de parametros_motor.json
+    /// (huevos → HUE, aceites que estaban en Bebidas → GRA, etc.). GrupoCodigo se mantiene para las reglas del filtro.
+    /// </summary>
+    public string Grupo => GrupoMotor ?? GrupoCodigo;
 }
 
 /// <summary>
 /// ACT-10 · Un plato tal como lo usa el motor: valores por porción y alérgenos derivados de sus ingredientes.
+/// ACT-11 · GrupoPrincipal: el grupo de alimentos que más proteína aporta al plato (Seco de carne → CAR,
+/// Encebollado → PES); si la proteína es menos del 10 % de su energía (postres, panes), el que más energía aporta
+/// sin contar la grasa de cocina (aceite, mantequilla).
+/// Sirve para no repetir grupo entre las alternativas de una comida.
 /// </summary>
 public sealed record PlatoMotor(
     int Id, string Nombre, bool EsEcuatoriana, string Clasificacion, string CalidadNutricional, bool Revisar,
     double? PorcionG, double? KcalPorcion, double? ProteinaGPorcion, double? CarbohidratosGPorcion, double? GrasaGPorcion,
     double? AzucaresGPorcion, double? SodioMgPorcion, int? IndiceGlucemico,
-    IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida)
+    IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida,
+    string GrupoPrincipal = CatalogoMotor.GrupoOtros)
 {
     /// <summary>Valor por 100 g a partir del valor por porción (para comparar con los umbrales del semáforo).</summary>
     public double? Por100g(double? valorPorcion) =>
@@ -42,6 +57,15 @@ public sealed class CatalogoMotor
     /// <summary>Id → nombre del alérgeno (para los textos de las reglas).</summary>
     public required IReadOnlyDictionary<int, string> NombresAlergenos { get; init; }
 
+    /// <summary>Código → nombre del grupo de alimentos (CAR → "Carnes y embutidos").</summary>
+    public IReadOnlyDictionary<string, string> NombresGrupos { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Grupo de un plato sin ingredientes con gramos conocidos.</summary>
+    public const string GrupoOtros = "OTR";
+
+    public string NombreGrupo(string codigo) =>
+        NombresGrupos.TryGetValue(codigo, out var n) ? n : codigo == GrupoOtros ? "Otros" : codigo;
+
     public static CatalogoMotor Construir(
         IEnumerable<Alimento> alimentos,
         IEnumerable<Porcion> porciones,
@@ -51,7 +75,8 @@ public sealed class CatalogoMotor
         IEnumerable<PlatoIngrediente> ingredientes,
         IEnumerable<PlatoTipoComida> platoComidas,
         IEnumerable<Alergeno> alergenos,
-        ParametrosFiltro? parametros = null)
+        ParametrosFiltro? parametros = null,
+        IEnumerable<GrupoAlimento>? grupos = null)
     {
         var p = parametros ?? ParametrosFiltro.Predeterminados;
 
@@ -66,8 +91,19 @@ public sealed class CatalogoMotor
             .ToDictionary(g => g.Key, g => (IReadOnlySet<int>)g.Select(x => x.TipoComidaId).ToHashSet());
         IReadOnlySet<int> vacio = new HashSet<int>();
 
+        var alimentosLista = alimentos.ToList();
+        var porId = alimentosLista.ToDictionary(a => a.Id);
+
+        // ACT-11: grupo del motor de cada alimento (reasignaciones de parametros_motor.json)
+        var grupoMotor = alimentosLista.ToDictionary(a => a.Id, a =>
+        {
+            var nombre = ParametrosFiltro.Normalizar(a.Nombre);
+            var r = p.ReasignacionesGrupo.FirstOrDefault(x => x.Desde == a.GrupoCodigo && x.Patron.IsMatch(nombre));
+            return r?.Hacia ?? a.GrupoCodigo;
+        });
+
         var listaAlimentos = new List<AlimentoMotor>();
-        foreach (var a in alimentos)
+        foreach (var a in alimentosLista)
         {
             if (!porcion.TryGetValue(a.Id, out var por)) continue;   // sin porción no se puede recomendar
 
@@ -78,13 +114,18 @@ public sealed class CatalogoMotor
             foreach (var regla in p.PalabrasAlergenos)
                 if (regla.DetectaEnNombre(texto)) ale.Add(regla.AlergenoId);
 
+            // ACT-11: alimentos que no son para adultos (leche materna, cereal infantil) → no aptos para el motor
+            var nombreNorm = ParametrosFiltro.Normalizar(a.Nombre);
+            bool apto = a.AptoMotor && !p.AlimentosExcluidos.Any(r => r.IsMatch(nombreNorm));
+
             listaAlimentos.Add(new AlimentoMotor(
                 a.Id, a.Nombre, a.GrupoCodigo, a.UnidadBase,
                 (double)a.KcalPor100g, (double)a.ProteinaG, (double)a.CarbohidratosG, (double)a.GrasaG,
                 (double?)a.AzucaresG, (double?)a.SodioMg, a.IndiceGlucemico, a.CategoriaIG,
-                a.EsProductoDeMarca, a.AptoMotor,
+                a.EsProductoDeMarca, apto,
                 por.Descripcion, (double)por.Gramos,
-                ale, comidasAlim.GetValueOrDefault(a.Id, vacio)));
+                ale, comidasAlim.GetValueOrDefault(a.Id, vacio),
+                grupoMotor[a.Id] == a.GrupoCodigo ? null : grupoMotor[a.Id]));
         }
 
         // Alérgenos de cada plato = los de sus ingredientes enlazados + los que nombran sus textos.
@@ -94,11 +135,27 @@ public sealed class CatalogoMotor
         {
             var ale = new HashSet<int>();
             var textos = new List<string> { pl.Nombre };
+            var proteinaPorGrupo = new Dictionary<string, double>();
+            var kcalPorGrupo = new Dictionary<string, double>();
             foreach (var ing in porPlato.GetValueOrDefault(pl.Id, []))
             {
                 if (ing.AlimentoId is int aid && alergAlim.TryGetValue(aid, out var s)) ale.UnionWith(s);
+                if (ing.AlimentoId is int id2 && ing.Gramos is decimal g && porId.TryGetValue(id2, out var al))
+                {
+                    var gm = grupoMotor[al.Id];
+                    proteinaPorGrupo[gm] = proteinaPorGrupo.GetValueOrDefault(gm) + (double)(g * al.ProteinaG / 100);
+                    kcalPorGrupo[gm] = kcalPorGrupo.GetValueOrDefault(gm) + (double)(g * al.KcalPor100g / 100);
+                }
                 textos.Add(ing.Texto);
             }
+            double kcalTotal = kcalPorGrupo.Values.Sum();
+            bool proteico = kcalTotal > 0 && proteinaPorGrupo.Values.Sum() * 4 / kcalTotal >= p.GrupoPlatoProteinaMinima;
+            var sinGrasaDeCocina = kcalPorGrupo.Where(x => !p.GrupoPlatoNoCuentanPorEnergia.Contains(x.Key))
+                .ToDictionary(x => x.Key, x => x.Value);
+            var porCriterio = proteico ? proteinaPorGrupo
+                : sinGrasaDeCocina.Values.Sum() > 0 ? sinGrasaDeCocina : kcalPorGrupo;
+            var grupoPrincipal = porCriterio.Count == 0 || porCriterio.Values.Sum() <= 0 ? GrupoOtros
+                : porCriterio.OrderByDescending(x => x.Value).ThenBy(x => x.Key).First().Key;
             foreach (var t in textos.Select(ParametrosFiltro.Normalizar))
                 foreach (var regla in p.PalabrasAlergenos)
                     if (regla.DetectaEnTexto(t)) ale.Add(regla.AlergenoId);
@@ -107,7 +164,7 @@ public sealed class CatalogoMotor
                 pl.Id, pl.Nombre, pl.EsEcuatoriana, pl.Clasificacion, pl.CalidadNutricional, pl.Revisar,
                 pl.PorcionG, (double?)pl.KcalPorcion, (double?)pl.ProteinaGPorcion, (double?)pl.CarbohidratosGPorcion,
                 (double?)pl.GrasaGPorcion, (double?)pl.AzucaresGPorcion, (double?)pl.SodioMgPorcion, pl.IndiceGlucemico,
-                ale, comidasPlato.GetValueOrDefault(pl.Id, vacio)));
+                ale, comidasPlato.GetValueOrDefault(pl.Id, vacio), grupoPrincipal));
         }
 
         return new CatalogoMotor
@@ -115,6 +172,9 @@ public sealed class CatalogoMotor
             Alimentos = listaAlimentos,
             Platos = listaPlatos,
             NombresAlergenos = alergenos.ToDictionary(a => a.Id, a => a.Nombre),
+            NombresGrupos = (grupos ?? []).Select(g => (g.Codigo, g.Nombre))
+                .Concat(p.ReasignacionesGrupo.Where(r => r.Nombre is not null).Select(r => (Codigo: r.Hacia, Nombre: r.Nombre!)))
+                .GroupBy(x => x.Codigo).ToDictionary(g => g.Key, g => g.First().Nombre),
         };
     }
 }

@@ -60,8 +60,10 @@ public static class CatalogoCsv
         }).ToList();
         var platoCom = T("PlatoTipoComida").Select(f => new PlatoTipoComida { PlatoId = I(f["PlatoId"]), TipoComidaId = I(f["TipoComidaId"]) }).ToList();
         var alergenos = T("Alergenos").Select(f => new Alergeno { Id = I(f["Id"]), Nombre = f["Nombre"] }).ToList();
+        var grupos = T("GruposAlimento").Select(f => new GrupoAlimento { Codigo = f["Codigo"], Nombre = f["Nombre"] }).ToList();
 
-        return CatalogoMotor.Construir(alimentos, porciones, alimAle, alimCom, platos, ingredientes, platoCom, alergenos);
+        return CatalogoMotor.Construir(alimentos, porciones, alimAle, alimCom, platos, ingredientes, platoCom, alergenos,
+            grupos: grupos);
     }
 
     // ---------------- lectura de CSV (RFC 4180: comillas, comas y saltos de línea dentro de comillas)
