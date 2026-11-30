@@ -39,12 +39,20 @@ public sealed record PlatoMotor(
     double? PorcionG, double? KcalPorcion, double? ProteinaGPorcion, double? CarbohidratosGPorcion, double? GrasaGPorcion,
     double? AzucaresGPorcion, double? SodioMgPorcion, int? IndiceGlucemico,
     IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida,
-    string GrupoPrincipal = CatalogoMotor.GrupoOtros)
+    string GrupoPrincipal = CatalogoMotor.GrupoOtros,
+    DatosPlato? Datos = null)
 {
     /// <summary>Valor por 100 g a partir del valor por porción (para comparar con los umbrales del semáforo).</summary>
     public double? Por100g(double? valorPorcion) =>
         valorPorcion is null || PorcionG is null or <= 0 ? null : valorPorcion.Value / PorcionG.Value * 100;
 }
+
+/// <summary>
+/// ACT-12 · Datos de un plato para mostrarlo (no los usa el motor): origen, tiempo, dificultad, enlaces e ingredientes.
+/// </summary>
+public sealed record DatosPlato(
+    string? PaisOrigen, string? Tiempo, string? Dificultad, string? Url, string? ImagenUrl,
+    IReadOnlyList<string> Ingredientes);
 
 /// <summary>
 /// ACT-10 · Catálogo en memoria para el motor (997 alimentos y 471 platos: cabe holgado en memoria).
@@ -62,6 +70,17 @@ public sealed class CatalogoMotor
 
     /// <summary>Grupo de un plato sin ingredientes con gramos conocidos.</summary>
     public const string GrupoOtros = "OTR";
+
+    private Dictionary<int, AlimentoMotor>? _alimentoPorId;
+    private Dictionary<int, PlatoMotor>? _platoPorId;
+
+    /// <summary>ACT-12 · Alimento por Id, o null si no existe.</summary>
+    public AlimentoMotor? Alimento(int id) =>
+        (_alimentoPorId ??= Alimentos.ToDictionary(a => a.Id)).GetValueOrDefault(id);
+
+    /// <summary>ACT-12 · Plato por Id, o null si no existe.</summary>
+    public PlatoMotor? Plato(int id) =>
+        (_platoPorId ??= Platos.ToDictionary(p => p.Id)).GetValueOrDefault(id);
 
     public string NombreGrupo(string codigo) =>
         NombresGrupos.TryGetValue(codigo, out var n) ? n : codigo == GrupoOtros ? "Otros" : codigo;
@@ -164,7 +183,9 @@ public sealed class CatalogoMotor
                 pl.Id, pl.Nombre, pl.EsEcuatoriana, pl.Clasificacion, pl.CalidadNutricional, pl.Revisar,
                 pl.PorcionG, (double?)pl.KcalPorcion, (double?)pl.ProteinaGPorcion, (double?)pl.CarbohidratosGPorcion,
                 (double?)pl.GrasaGPorcion, (double?)pl.AzucaresGPorcion, (double?)pl.SodioMgPorcion, pl.IndiceGlucemico,
-                ale, comidasPlato.GetValueOrDefault(pl.Id, vacio), grupoPrincipal));
+                ale, comidasPlato.GetValueOrDefault(pl.Id, vacio), grupoPrincipal,
+                new DatosPlato(pl.PaisOrigen, pl.Tiempo, pl.Dificultad, pl.Url, pl.ImagenUrl,
+                    porPlato.GetValueOrDefault(pl.Id, []).OrderBy(i => i.Orden).Select(i => i.Texto).ToList())));
         }
 
         return new CatalogoMotor

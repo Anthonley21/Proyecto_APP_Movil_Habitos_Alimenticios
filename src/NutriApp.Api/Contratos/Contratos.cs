@@ -101,4 +101,6 @@ public sealed record MisDatosRespuesta(
     string Correo,
     DateTimeOffset? ConsentimientoDatosSalud,
     PerfilRespuesta? Perfil,
-    IReadOnlyList<PesoRespuesta> HistorialPeso);
+    IReadOnlyList<PesoRespuesta> HistorialPeso,
+    IReadOnlyList<RegistroComidaDatos> RegistrosComida,
+    IReadOnlyList<RecomendacionDatos> RecomendacionesElegidas);

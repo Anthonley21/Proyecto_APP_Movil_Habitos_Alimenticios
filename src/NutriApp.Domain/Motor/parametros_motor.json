@@ -115,6 +115,45 @@
     "sodio_max_mg": 2000,
     "fuente_sodio": "OMS: menos de 2000 mg/día de sodio (5 g de sal)"
   },
+  "explicaciones": {
+    "nota": "ACT-12: textos del botón «¿Por qué?». Las palabras entre llaves se reemplazan con los datos de la alternativa. Se pueden cambiar sin tocar el código; cada texto se usa solo si aplica (p. ej. 'diabetes_*' solo si la persona tiene diabetes)",
+    "parecido": [
+      { "desde": 0.98, "texto": "casi idéntica" },
+      { "desde": 0.95, "texto": "muy parecida" },
+      { "desde": 0.85, "texto": "parecida" },
+      { "desde": 0,    "texto": "menos parecida" }
+    ],
+    "resumen": "Encaja en tu {comida}: aporta {kcal} kcal de las {meta_kcal} que necesitas y su mezcla de proteína, carbohidratos y grasa es {parecido} a la que buscas.",
+    "energia": "Aporta {kcal} kcal, el {porcentaje} % de la meta de tu {comida} ({meta_kcal} kcal).",
+    "margen_ampliado": "Para tener opciones suficientes se aceptó un margen de ±{tolerancia} % en la energía.",
+    "macros": "Tiene {proteina} g de proteína, {carbohidratos} g de carbohidratos y {grasa} g de grasa; tu {comida} pide {meta_proteina}, {meta_carbohidratos} y {meta_grasa} g (similitud {similitud}; 1 = idéntica).",
+    "porcion_ajustada": "Se ajustó la cantidad a {cantidad} desde la porción típica para acercarse a tu meta.",
+    "combinacion": "Combina {base} ({cantidad_base}) con {acompanamiento} ({cantidad_acompanamiento}): juntos completan la comida.",
+    "alergenos": "No contiene {alergenos}, que marcaste en tu perfil.",
+    "alergenos_plato": "No contiene {alergenos}, que marcaste en tu perfil: se revisaron todos los ingredientes de la receta.",
+    "diabetes_ig": "Su índice glucémico es {ig} ({categoria_ig}), menor que {ig_limite}, el límite para diabetes.",
+    "diabetes_ig_no_aplica": "Casi no tiene carbohidratos, así que el índice glucémico no aplica.",
+    "diabetes_ig_sin_dato": "No hay dato de su índice glucémico: se permite porque sus azúcares están bajo el límite, pero va después de las opciones con dato.",
+    "diabetes_azucares": "Tiene {azucares} g de azúcares por {unidad}, menos que el límite de {azucares_limite} g para diabetes.",
+    "diabetes_combinacion": "Las dos partes tienen índice glucémico menor que {ig_limite} y azúcares bajo el límite para diabetes.",
+    "hipertension_sodio": "Tiene {sodio} mg de sodio por {unidad}, menos que el límite de {sodio_limite} mg para hipertensión.",
+    "hipertension_combinacion": "Las dos partes tienen menos de {sodio_limite} mg de sodio por 100 g.",
+    "variedad": "Es la opción del grupo «{grupo}»: las alternativas de tu {comida} son de grupos distintos para que puedas variar.",
+    "grupo_repetido": "Repite el grupo «{grupo}» porque no había opciones suficientes de otros grupos que cumplan tus reglas.",
+    "poco_parecida": "Su mezcla de nutrientes se parece menos a la meta; se incluye para que tengas al menos {minimo} opciones.",
+    "receta_ecuatoriana": "Es una receta ecuatoriana."
+  },
+  "advertencias": {
+    "nota": "ACT-12: avisos al buscar o registrar un alimento que el motor no recomendaría a la persona (no impiden registrarlo: la persona ya lo comió)",
+    "alergeno": "Contiene {alergenos}, que marcaste en tu perfil.",
+    "alergeno_marca_sin_confirmar": "Producto de marca: confirma en la etiqueta que no diga «puede contener» {alergenos}.",
+    "diabetes_indice_glucemico": "Índice glucémico alto{ig}: eleva rápido la glucosa.",
+    "diabetes_azucares": "Tiene muchos azúcares: {azucares} g por {unidad}.",
+    "diabetes_azucares_sin_dato": "No hay dato de sus azúcares.",
+    "hipertension_sodio": "Tiene mucho sodio: {sodio} mg por {unidad}.",
+    "hipertension_sodio_sin_dato": "No hay dato de su sodio.",
+    "calidad_dato": "NutriApp no lo recomienda: sus datos nutricionales no son confiables o no es para adultos."
+  },
   "catalogo": {
     "usar_solo_apto_motor": true,
     "platos": {

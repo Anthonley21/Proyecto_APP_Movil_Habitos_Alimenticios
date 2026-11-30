@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NutriApp.Api.Contratos;
+using NutriApp.Domain.Entidades;
 using NutriApp.Domain.Motor;
 using NutriApp.Infrastructure.Persistencia;
 
@@ -10,20 +11,16 @@ namespace NutriApp.Api.Controllers;
 
 /// <summary>
 /// Motor de recomendación. ACT-10: candidatos que cumplen todas las reglas del perfil.
-/// ACT-11: alternativas ordenadas por similitud coseno. (ACT-12 agregará las explicaciones y el menú del día.)
-/// Igual que el perfil, el usuario sale SIEMPRE del token.
+/// ACT-11: alternativas ordenadas por similitud coseno. ACT-12: explicación de cada alternativa, menú del día
+/// y botón «Elegir». Igual que el perfil, el usuario sale SIEMPRE del token.
 /// </summary>
 [ApiController]
 [Route("api/recomendaciones")]
 [Authorize]
 [Produces("application/json")]
 public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCatalogo proveedor, TimeProvider reloj)
-    : ControllerBase
+    : ControladorConPerfil(db, proveedor, reloj)
 {
-    private DateOnly Hoy => DateOnly.FromDateTime(reloj.GetLocalNow().DateTime);
-
-    private static readonly string[] NombresComidas = ["desayuno", "almuerzo", "merienda", "cena"];
-
     /// <summary>
     /// ACT-10 · Alimentos y platos que cumplen TODAS las reglas del perfil para cada comida: tipo de comida, alérgenos,
     /// diabetes, hipertensión y energía (±10 %, o ±15 % si faltan opciones). Ordenados por cercanía a la meta.
@@ -44,15 +41,16 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
         if (error is not null) return error;
 
         var comidas = ctx!.Comidas
-            .Select(c => FiltroReglas.FiltrarComida(ctx.Catalogo, ctx.Filtro, c))
+            .Select(c => FiltroReglas.FiltrarComida(ctx.Datos.Catalogo, ctx.Datos.Filtro, c))
             .Select(c => Mapear(c, limite))
             .ToList();
-        return Ok(new CandidatosRespuesta(ctx.Requerimiento.KcalDia, ctx.Restricciones, comidas));
+        return Ok(new CandidatosRespuesta(ctx.Requerimiento.KcalDia, ctx.Datos.Restricciones, comidas));
     }
 
     /// <summary>
     /// ACT-11 · De 3 a 5 alternativas por comida: los candidatos de ACT-10 ordenados por similitud coseno entre su
     /// [proteína, carbohidratos, grasa] y el de la meta de la comida, sin repetir grupo de alimentos.
+    /// ACT-12: cada alternativa trae su explicación.
     /// </summary>
     /// <param name="comida">Opcional: desayuno, almuerzo, merienda o cena. Sin valor: las 4.</param>
     [HttpGet("alternativas")]
@@ -65,64 +63,222 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
         var (ctx, error) = await Preparar(comida, ct);
         if (error is not null) return error;
 
-        var comidas = ctx!.Comidas
-            .Select(c => RankingCoseno.Ordenar(FiltroReglas.FiltrarComida(ctx.Catalogo, ctx.Filtro, c), c, ctx.Filtro, ctx.Catalogo))
-            .Select(Mapear)
-            .ToList();
-        return Ok(new AlternativasRespuesta(ctx.Requerimiento.KcalDia, ctx.Restricciones, comidas));
+        var comidas = ctx!.Comidas.Select(c => Mapear(Ordenar(ctx, c), ctx.Datos)).ToList();
+        return Ok(new AlternativasRespuesta(ctx.Requerimiento.KcalDia, ctx.Datos.Restricciones, comidas));
+    }
+
+    /// <summary>
+    /// ACT-12 · Menú del día: las 4 comidas con sus alternativas listas para mostrar en tarjetas (cantidad, kcal,
+    /// macronutrientes) y la explicación de cada una (botón «¿Por qué?»). También dice lo que ya registraste en cada
+    /// comida ese día y cuál alternativa elegiste.
+    /// </summary>
+    /// <param name="fecha">Opcional (sin valor: hoy). Solo cambia lo registrado y lo elegido: el menú depende del perfil.</param>
+    [HttpGet("menu")]
+    [ProducesResponseType<MenuRespuesta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Menu([FromQuery] DateOnly? fecha = null, CancellationToken ct = default)
+    {
+        if (ValidarFecha(fecha, nameof(fecha), out var dia) is { } errorFecha) return errorFecha;
+        var (ctx, error) = await Preparar(null, ct);
+        if (error is not null) return error;
+        var perfilId = ctx!.Datos.Perfil.Id;
+
+        // Lo registrado y lo elegido ese día (consultas simples; se agrupa en C#)
+        var registrados = await Db.RegistrosComida.AsNoTracking()
+            .Where(r => r.PerfilId == perfilId && r.Fecha == dia)
+            .Select(r => new RegistroBreve(r.Id, r.TipoComidaId, r.AlimentoId, r.RecomendacionId, r.Kcal))
+            .ToListAsync(ct);
+        var elegidas = await Db.Recomendaciones.AsNoTracking()
+            .Where(r => r.PerfilId == perfilId && r.Fecha == dia && r.Elegida)
+            .ToListAsync(ct);
+
+        var comidas = ctx.Comidas.Select(c =>
+        {
+            var alt = Ordenar(ctx, c);
+            var elegida = elegidas.Where(e => e.TipoComidaId == c.TipoComidaId).MaxBy(e => e.Id);
+            return new MenuComidaRespuesta(
+                c.TipoComidaId, c.Nombre, c.Kcal,
+                new MacrosRespuesta(c.Macros.ProteinaG, c.Macros.CarbohidratosG, c.Macros.GrasaG),
+                alt.Suficiente, alt.Aviso,
+                Math.Round((double)registrados.Where(r => r.TipoComidaId == c.TipoComidaId).Sum(r => r.Kcal), 1),
+                elegida is null ? null : Elegida(elegida, registrados, ctx.Datos.Catalogo),
+                alt.Alternativas.Select(a => Tarjeta(a, alt, ctx.Datos)).ToList());
+        }).ToList();
+
+        return Ok(new MenuRespuesta(dia, ctx.Requerimiento.KcalDia, ctx.Datos.Restricciones,
+            Plantillas.Predeterminadas.AvisoGeneral, comidas));
+    }
+
+    /// <summary>
+    /// ACT-12 · Botón «Elegir»: guarda la alternativa como elegida (con su explicación) y la registra como comida
+    /// consumida. Una combinación queda como 2 registros (uno por parte). Si ya habías elegido otra para esa comida
+    /// ese día, se reemplaza (se borra la anterior y sus registros).
+    /// La alternativa se vuelve a calcular en el servidor: solo se acepta si de verdad está en tu menú.
+    /// </summary>
+    [HttpPost("elegir")]
+    [ProducesResponseType<ElegirRespuesta>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Elegir(ElegirSolicitud s, CancellationToken ct = default)
+    {
+        if (ValidarFecha(s.Fecha, nameof(s.Fecha), out var dia) is { } errorFecha) return errorFecha;
+        var tipo = LeerTipo(s.Tipo);
+        if (tipo is null)
+        {
+            ModelState.AddModelError(nameof(s.Tipo), "El tipo debe ser alimento, plato o combinacion.");
+            return ValidationProblem(ModelState);
+        }
+        var (ctx, error) = await Preparar(s.Comida, ct);
+        if (error is not null) return error;
+        if (ctx!.Comidas.Count != 1)
+        {
+            ModelState.AddModelError(nameof(s.Comida), "Indica una sola comida: desayuno, almuerzo, merienda o cena.");
+            return ValidationProblem(ModelState);
+        }
+
+        var comida = ctx.Comidas[0];
+        var alt = Ordenar(ctx, comida);
+        var a = alt.Alternativas.FirstOrDefault(x => x.Candidato.Tipo == tipo && x.Candidato.Id == s.Id);
+        if (a is null)
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Esa opción no está en tu menú",
+                detail: $"No está entre tus alternativas de {comida.Nombre}. Si cambiaste tu perfil, vuelve a pedir el menú.");
+
+        var explicacion = Explicador.Explicar(a, alt, ctx.Datos.Filtro, ctx.Datos.Catalogo);
+        var perfilId = ctx.Datos.Perfil.Id;
+        var c = a.Candidato;
+
+        // Reemplazar la elegida anterior de esa comida y ese día (y sus registros)
+        var anteriores = await Db.Recomendaciones
+            .Where(r => r.PerfilId == perfilId && r.Fecha == dia && r.TipoComidaId == comida.TipoComidaId && r.Elegida)
+            .ToListAsync(ct);
+        if (anteriores.Count > 0)
+        {
+            var ids = anteriores.Select(r => r.Id).ToList();
+            var suyos = await Db.RegistrosComida.Where(r => r.RecomendacionId != null && ids.Contains(r.RecomendacionId.Value))
+                .ToListAsync(ct);
+            Db.RegistrosComida.RemoveRange(suyos);
+            Db.Recomendaciones.RemoveRange(anteriores);
+        }
+
+        var ahora = Reloj.GetUtcNow().UtcDateTime;
+        var rec = new Recomendacion
+        {
+            PerfilId = perfilId, Fecha = dia, TipoComidaId = comida.TipoComidaId,
+            // Recomendaciones guarda un alimento O un plato: de una combinación se guarda la base
+            // (las dos partes quedan en los registros y en la explicación)
+            AlimentoId = c.Tipo == TipoCandidato.Plato ? null : c.Componentes?[0].Id ?? c.Id,
+            PlatoId = c.Tipo == TipoCandidato.Plato ? c.Id : null,
+            Posicion = a.Posicion, Similitud = Math.Round((decimal)a.Similitud, 4),
+            Gramos = Math.Round((decimal)c.Gramos, 1), Kcal = Math.Round((decimal)c.Kcal, 1),
+            Explicacion = explicacion.ComoTexto(), Elegida = true, CreadoEn = ahora,
+        };
+        Db.Recomendaciones.Add(rec);
+
+        var registros = new List<RegistroComida>();
+        if (c.Componentes is { Count: > 0 } partes)
+        {
+            foreach (var parte in partes)
+            {
+                var alimento = ctx.Datos.Catalogo.Alimento(parte.Id)!;
+                registros.Add(NuevoRegistro(perfilId, dia, comida.TipoComidaId, rec, alimentoId: parte.Id, platoId: null,
+                    parte.Gramos, CalculoConsumo.DeAlimento(alimento, parte.Gramos), ahora));
+            }
+        }
+        else
+        {
+            var n = new Nutrientes(c.Kcal, c.ProteinaG, c.CarbohidratosG, c.GrasaG, c.AzucaresG, c.SodioMg);
+            registros.Add(c.Tipo == TipoCandidato.Plato
+                ? NuevoRegistro(perfilId, dia, comida.TipoComidaId, rec, null, c.Id, c.Gramos, n, ahora)
+                : NuevoRegistro(perfilId, dia, comida.TipoComidaId, rec, c.Id, null, c.Gramos, n, ahora));
+        }
+        Db.RegistrosComida.AddRange(registros);
+        await Db.SaveChangesAsync(ct);
+
+        var respuesta = new ElegirRespuesta(rec.Id, dia, comida.Nombre, Mapear(explicacion),
+            registros.Select(r => RegistrosController.Mapear(r, ctx.Datos.Catalogo, ctx.Datos.Filtro)).ToList());
+        return Created($"/api/registros?fecha={dia:yyyy-MM-dd}", respuesta);
     }
 
     // ------------------------------------------------------------------ preparación común
 
-    private sealed record Contexto(
-        Requerimiento Requerimiento, IReadOnlyList<RequerimientoComida> Comidas,
-        PerfilFiltro Filtro, CatalogoMotor Catalogo, RestriccionesRespuesta Restricciones);
+    private sealed record Contexto(Requerimiento Requerimiento, IReadOnlyList<RequerimientoComida> Comidas, DatosPerfil Datos);
 
     /// <summary>Valida la comida, lee el perfil y sus alérgenos, calcula el requerimiento y trae el catálogo.</summary>
     private async Task<(Contexto? Ctx, IActionResult? Error)> Preparar(string? comida, CancellationToken ct)
     {
-        var nombreComida = comida?.Trim().ToLowerInvariant();
-        if (!string.IsNullOrEmpty(nombreComida) && !NombresComidas.Contains(nombreComida))
+        (int Id, string Nombre)? unaComida = null;
+        if (!string.IsNullOrWhiteSpace(comida))
         {
-            ModelState.AddModelError(nameof(comida), "La comida debe ser desayuno, almuerzo, merienda o cena.");
-            return (null, ValidationProblem(ModelState));
+            unaComida = LeerComida(comida);
+            if (unaComida is null)
+            {
+                ModelState.AddModelError(nameof(comida), "La comida debe ser desayuno, almuerzo, merienda o cena.");
+                return (null, ValidationProblem(ModelState));
+            }
         }
 
-        var id = User.IdUsuario();
-        var perfil = await db.PerfilesUsuario.AsNoTracking().FirstOrDefaultAsync(p => p.UsuarioId == id, ct);
-        if (perfil is null)
-            return (null, Problem(statusCode: StatusCodes.Status404NotFound, title: "Aún no tienes perfil",
-                detail: "Créalo con POST /api/perfil."));
+        var (datos, error) = await CargarPerfil(ct);
+        if (error is not null) return (null, error);
+        var (requerimiento, errorEdad) = CalcularRequerimiento(datos!.Perfil);
+        if (errorEdad is not null) return (null, errorEdad);
 
-        Requerimiento requerimiento;
-        try
-        {
-            requerimiento = CalculadoraRequerimiento.Calcular(perfil, Hoy);
-        }
-        catch (ArgumentOutOfRangeException)
-        {
-            return (null, Problem(statusCode: StatusCodes.Status409Conflict, title: "Confirma tu edad",
-                detail: "Tu edad actual está fuera del rango de NutriApp (18 a 80 años). Actualízala con PUT /api/perfil."));
-        }
-
-        // Alérgenos del perfil (consulta simple: se ordena en C#, no en PostgreSQL)
-        var alergenoIds = await db.PerfilAlergeno.AsNoTracking()
-            .Where(x => x.PerfilId == perfil.Id).Select(x => x.AlergenoId).ToListAsync(ct);
-
-        var catalogo = await proveedor.ObtenerAsync(ct);
-        var filtro = new PerfilFiltro(perfil.TieneDiabetes, perfil.TieneHipertension, alergenoIds.ToHashSet());
-        var restricciones = new RestriccionesRespuesta(perfil.TieneDiabetes, perfil.TieneHipertension,
-            alergenoIds.Order().Select(a => catalogo.NombresAlergenos.GetValueOrDefault(a, $"alérgeno {a}")).ToList());
-        var comidas = requerimiento.Comidas
-            .Where(c => string.IsNullOrEmpty(nombreComida) || c.Nombre == nombreComida)
+        var comidas = requerimiento!.Comidas
+            .Where(c => unaComida is null || c.TipoComidaId == unaComida.Value.Id)
             .ToList();
-
-        return (new Contexto(requerimiento, comidas, filtro, catalogo, restricciones), null);
+        return (new Contexto(requerimiento, comidas, datos), null);
     }
+
+    private static AlternativasComida Ordenar(Contexto ctx, RequerimientoComida c) =>
+        RankingCoseno.Ordenar(FiltroReglas.FiltrarComida(ctx.Datos.Catalogo, ctx.Datos.Filtro, c), c,
+            ctx.Datos.Filtro, ctx.Datos.Catalogo);
+
+    private static RegistroComida NuevoRegistro(int perfilId, DateOnly dia, int tipoComidaId, Recomendacion rec,
+        int? alimentoId, int? platoId, double gramos, Nutrientes n, DateTime ahora) => new()
+    {
+        PerfilId = perfilId, Fecha = dia, TipoComidaId = tipoComidaId,
+        AlimentoId = alimentoId, PlatoId = platoId, Recomendacion = rec,
+        Gramos = Math.Round((decimal)gramos, 1), Kcal = Math.Round((decimal)n.Kcal, 1),
+        ProteinaG = Math.Round((decimal)n.ProteinaG, 1), CarbohidratosG = Math.Round((decimal)n.CarbohidratosG, 1),
+        GrasaG = Math.Round((decimal)n.GrasaG, 1), CreadoEn = ahora,
+    };
 
     // ------------------------------------------------------------------ mapeos
 
-    private static AlternativasComidaRespuesta Mapear(AlternativasComida c) => new(
+    private sealed record RegistroBreve(int Id, int TipoComidaId, int? AlimentoId, int? RecomendacionId, decimal Kcal);
+
+    /// <summary>
+    /// La elegida con el mismo tipo e id que en el menú (para marcar la tarjeta). Una combinación se reconoce porque
+    /// dejó 2 registros: su id es base × 10 000 + acompañamiento, igual que en el motor (ACT-11).
+    /// </summary>
+    private static ElegidaRespuesta Elegida(Recomendacion r, IEnumerable<RegistroBreve> registros, CatalogoMotor cat)
+    {
+        string Nombre(int id) => cat.Alimento(id)?.Nombre ?? $"Alimento {id}";
+        if (r.PlatoId is int pid)
+            return new ElegidaRespuesta(r.Id, "plato", pid, cat.Plato(pid)?.Nombre ?? $"Plato {pid}", (double)r.Kcal);
+        var partes = registros.Where(x => x.RecomendacionId == r.Id && x.AlimentoId is not null)
+            .OrderBy(x => x.Id).Select(x => x.AlimentoId!.Value).ToList();
+        if (partes.Count == 2)
+            return new ElegidaRespuesta(r.Id, "combinacion", partes[0] * 10_000 + partes[1],
+                $"{Nombre(partes[0])} + {Nombre(partes[1])}", (double)r.Kcal);
+        return new ElegidaRespuesta(r.Id, "alimento", r.AlimentoId ?? 0, Nombre(r.AlimentoId ?? 0), (double)r.Kcal);
+    }
+
+    private static OpcionMenuRespuesta Tarjeta(Alternativa a, AlternativasComida comida, DatosPerfil d)
+    {
+        var c = a.Candidato;
+        return new OpcionMenuRespuesta(
+            a.Posicion, TipoTexto(c.Tipo), c.Id, c.Nombre, c.Cantidad, c.Gramos, c.Kcal,
+            Math.Round(c.Kcal / comida.MetaKcal * 100, 1), c.ProteinaG, c.CarbohidratosG, c.GrasaG,
+            a.Grupo, a.NombreGrupo, a.Similitud,
+            c.Tipo == TipoCandidato.Plato ? d.Catalogo.Plato(c.Id)?.Datos?.ImagenUrl : null,
+            Componentes(c),
+            Mapear(Explicador.Explicar(a, comida, d.Filtro, d.Catalogo)));
+    }
+
+    private static AlternativasComidaRespuesta Mapear(AlternativasComida c, DatosPerfil d) => new(
         c.TipoComidaId, c.Comida, c.MetaKcal,
         new MacrosRespuesta(c.MetaMacros.ProteinaG, c.MetaMacros.CarbohidratosG, c.MetaMacros.GrasaG),
         Math.Round(c.ToleranciaAplicada * 100, 0), c.TotalCandidatos, c.Suficiente, c.Aviso,
@@ -133,17 +289,8 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             Math.Round(a.Candidato.Kcal / c.MetaKcal * 100, 1),
             a.Candidato.ProteinaG, a.Candidato.CarbohidratosG, a.Candidato.GrasaG,
             a.Candidato.AzucaresG, a.Candidato.SodioMg, a.Candidato.IndiceGlucemico, a.Candidato.Reglas,
-            Componentes(a.Candidato))).ToList());
-
-    private static string TipoTexto(TipoCandidato t) => t switch
-    {
-        TipoCandidato.Plato => "plato",
-        TipoCandidato.Combinacion => "combinacion",
-        _ => "alimento",
-    };
-
-    private static List<ComponenteRespuesta>? Componentes(Candidato c) =>
-        c.Componentes?.Select(x => new ComponenteRespuesta(x.Id, x.Nombre, x.Grupo, x.Cantidad, x.Gramos, x.Kcal)).ToList();
+            Componentes(a.Candidato),
+            Mapear(Explicador.Explicar(a, c, d.Filtro, d.Catalogo)))).ToList());
 
     private static CandidatosComidaRespuesta Mapear(CandidatosComida c, int limite) => new(
         c.TipoComidaId, c.Comida, c.MetaKcal, Math.Round(c.ToleranciaAplicada * 100, 0), c.MinKcal, c.MaxKcal,

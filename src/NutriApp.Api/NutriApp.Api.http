@@ -66,6 +66,61 @@ Authorization: Bearer {{token}}
 GET {{api}}/api/recomendaciones/alternativas
 Authorization: Bearer {{token}}
 
+### 6e. ACT-12 · Menú del día: alternativas con su explicación (botón «¿Por qué?»)
+GET {{api}}/api/recomendaciones/menu
+Authorization: Bearer {{token}}
+
+### 6f. ACT-12 · Botón «Elegir»: copia "tipo" e "id" de una alternativa del menú
+POST {{api}}/api/recomendaciones/elegir
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "comida": "almuerzo",
+  "tipo": "plato",
+  "id": 2
+}
+
+### 6g. ACT-12 · Buscar alimentos y platos (sin tildes: "platano" encuentra "Plátano")
+GET {{api}}/api/alimentos?buscar=platano&tamano=5
+Authorization: Bearer {{token}}
+
+### 6h. ACT-12 · Grupos de alimentos
+GET {{api}}/api/alimentos/grupos
+Authorization: Bearer {{token}}
+
+### 6i. ACT-12 · Detalle de un alimento (1 = arroz blanco cocido) y de un plato (1 = sancocho de res)
+GET {{api}}/api/alimentos/1
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/api/platos/1
+Authorization: Bearer {{token}}
+
+### 6j. ACT-12 · Registrar lo que comiste (gramos O porciones)
+POST {{api}}/api/registros
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "comida": "cena",
+  "tipo": "alimento",
+  "id": 1,
+  "porciones": 1
+}
+
+### 6k. ACT-12 · Registros de hoy
+GET {{api}}/api/registros
+Authorization: Bearer {{token}}
+
+### 6l. ACT-12 · Progreso de hoy y de la última semana
+GET {{api}}/api/progreso/dia
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/api/progreso
+Authorization: Bearer {{token}}
+
 ### 7. Mis datos
 GET {{api}}/api/cuenta/mis-datos
 Authorization: Bearer {{token}}

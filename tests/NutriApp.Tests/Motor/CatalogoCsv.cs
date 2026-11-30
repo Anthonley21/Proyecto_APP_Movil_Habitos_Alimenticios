@@ -52,6 +52,9 @@ public static class CatalogoCsv
             CarbohidratosGPorcion = Dn(f["CarbohidratosGPorcion"]), GrasaGPorcion = Dn(f["GrasaGPorcion"]),
             AzucaresGPorcion = Dn(f["AzucaresGPorcion"]), SodioMgPorcion = Dn(f["SodioMgPorcion"]), IndiceGlucemico = In(f["IndiceGlucemico"]),
             CalidadNutricional = f["CalidadNutricional"], Revisar = B(f["Revisar"]),
+            // ACT-12: datos para mostrar el plato
+            PaisOrigen = Txt(f["PaisOrigen"]), Tiempo = Txt(f["Tiempo"]), Dificultad = Txt(f["Dificultad"]),
+            Url = Txt(f["Url"]), ImagenUrl = Txt(f["ImagenUrl"]),
         }).ToList();
         var ingredientes = T("PlatoIngredientes").Select(f => new PlatoIngrediente
         {
@@ -111,4 +114,5 @@ public static class CatalogoCsv
     private static decimal D(string s) => decimal.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
     private static decimal? Dn(string s) => string.IsNullOrWhiteSpace(s) ? null : D(s);
     private static bool B(string s) => s.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) || s.Trim() == "1";
+    private static string? Txt(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
 }
