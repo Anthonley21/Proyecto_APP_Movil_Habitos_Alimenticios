@@ -35,9 +35,10 @@ public sealed class ProveedorCatalogoBd(IServiceScopeFactory fabrica) : IProveed
             var ingredientes = await db.PlatoIngredientes.AsNoTracking().ToListAsync(ct);
             var platoComidas = await db.PlatoTipoComida.AsNoTracking().ToListAsync(ct);
             var alergenos = await db.Alergenos.AsNoTracking().ToListAsync(ct);
+            var grupos = await db.GruposAlimento.AsNoTracking().ToListAsync(ct);   // ACT-11: nombres de los grupos
 
             _catalogo = CatalogoMotor.Construir(alimentos, porciones, alimentoAlergenos, alimentoComidas,
-                platos, ingredientes, platoComidas, alergenos);
+                platos, ingredientes, platoComidas, alergenos, grupos: grupos);
             return _catalogo;
         }
         finally

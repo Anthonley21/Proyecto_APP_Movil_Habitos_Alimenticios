@@ -2,7 +2,10 @@ using System.Globalization;
 
 namespace NutriApp.Domain.Motor;
 
-public enum TipoCandidato { Alimento, Plato }
+public enum TipoCandidato { Alimento, Plato, Combinacion }
+
+/// <summary>ACT-11 · Una de las dos partes de una combinación (p. ej. la avena de "Avena + Guineo").</summary>
+public sealed record Componente(int Id, string Nombre, string Grupo, double Multiplicador, string Cantidad, double Gramos, double Kcal);
 
 /// <summary>Lo que el filtro necesita saber de la persona.</summary>
 public sealed record PerfilFiltro(bool TieneDiabetes, bool TieneHipertension, IReadOnlySet<int> Alergenos);
@@ -13,15 +16,20 @@ public sealed record PerfilFiltro(bool TieneDiabetes, bool TieneHipertension, IR
 /// <param name="Multiplicador">Veces la porción típica (0,5 · 1 · 1,5 · 2)</param>
 /// <param name="Cantidad">Texto para la persona: "1 taza", "1½ × 1 taza", "1 porción (331 g)"</param>
 /// <param name="DesvioEnergia">(kcal − meta) / meta: −0,02 = 2 % por debajo de la meta de la comida</param>
-/// <param name="IgSinDato">Sin índice glucémico: con diabetes se permite, pero el ranking (ACT-11) lo deja después</param>
+/// <param name="Grupo">Grupo de alimentos (en platos, el que más proteína aporta): las alternativas no lo repiten (ACT-11)</param>
+/// <param name="IgSinDato">Sin índice glucémico medido (y con carbohidratos, así que sí importaría): con diabetes se
+/// permite, pero el ranking (ACT-11) le resta puntos</param>
 /// <param name="Reglas">Reglas que cumple, en palabras (base de la explicación de ACT-12)</param>
+/// <param name="Componentes">Solo en combinaciones (ACT-11): la base y el acompañamiento. El Id de una combinación es
+/// Id base × 10 000 + Id acompañamiento</param>
 public sealed record Candidato(
     TipoCandidato Tipo, int Id, string Nombre, string Grupo,
     double Multiplicador, string Cantidad, double Gramos,
     double Kcal, double ProteinaG, double CarbohidratosG, double GrasaG,
     double? AzucaresG, double? SodioMg, int? IndiceGlucemico,
     double DesvioEnergia, bool IgSinDato,
-    IReadOnlyList<string> Reglas);
+    IReadOnlyList<string> Reglas,
+    IReadOnlyList<Componente>? Componentes = null);
 
 /// <summary>Resultado del filtro para una comida.</summary>
 /// <param name="ToleranciaAplicada">0,10 normalmente; 0,15 si con ±10 % quedaban menos de 3 candidatos</param>
@@ -81,15 +89,21 @@ public static class FiltroReglas
         var dentroAmpliada = new List<Candidato>();
         int evaluados = 0;
 
+        var aptos = new List<AlimentoMotor>();   // cumplen todo menos la energía (sirven para las combinaciones)
         foreach (var a in catalogo.Alimentos)
         {
             evaluados++;
             var falla = ReglaQueFalla(a, perfil, comida.TipoComidaId, p);
             if (falla is not null) { descartes[falla]++; continue; }
+            aptos.Add(a);
             var c = AjustarAlimento(a, comida, perfil, catalogo, p);
             if (Math.Abs(c.DesvioEnergia) <= p.ToleranciaAmpliada + 1e-9) dentroAmpliada.Add(c);
             else descartes[Energia]++;
         }
+
+        // ACT-11: combinaciones base + acompañamiento (desayuno). No se cuentan en "evaluados" ni en "descartes".
+        if (p.ComidasConCombinaciones.Contains(comida.Nombre))
+            dentroAmpliada.AddRange(Combinaciones(aptos, comida, perfil, catalogo, p));
         foreach (var pl in catalogo.Platos)
         {
             evaluados++;
@@ -190,18 +204,86 @@ public static class FiltroReglas
     {
         double kcalUna = a.KcalPor100 * a.PorcionGramos / 100;
         double m = MejorMultiplicador(p.MultiplicadoresAlimento, kcalUna, comida.Kcal);
+        return CandidatoAlimento(a, m, comida, perfil, cat, p);
+    }
+
+    private static bool IgNoAplica(AlimentoMotor a) => a.CategoriaIG.StartsWith("no aplica", StringComparison.OrdinalIgnoreCase);
+
+    private static Candidato CandidatoAlimento(AlimentoMotor a, double m, RequerimientoComida comida, PerfilFiltro perfil,
+        CatalogoMotor cat, ParametrosFiltro p)
+    {
         double g = a.PorcionGramos * m;
         double f = g / 100;
         double kcal = a.KcalPor100 * f;
+        bool igNoAplica = IgNoAplica(a);
         var reglas = ReglasCumplidas(perfil, cat, p, a.Nombre, comida.Nombre,
-            ig: a.IndiceGlucemico, categoriaIg: a.CategoriaIG,
+            ig: a.IndiceGlucemico, igNoAplica: igNoAplica,
             azucar100: a.AzucaresPor100, sodio100: a.SodioMgPor100, liquido: a.EsLiquido);
-        return new Candidato(TipoCandidato.Alimento, a.Id, a.Nombre, a.GrupoCodigo, m,
+        return new Candidato(TipoCandidato.Alimento, a.Id, a.Nombre, a.Grupo, m,
             Cantidad(m, a.PorcionDescripcion), R(g, 0),
             R(kcal, 1), R(a.ProteinaPor100 * f, 1), R(a.CarbohidratosPor100 * f, 1), R(a.GrasaPor100 * f, 1),
             a.AzucaresPor100 is null ? null : R(a.AzucaresPor100.Value * f, 1),
             a.SodioMgPor100 is null ? null : R(a.SodioMgPor100.Value * f, 0),
-            a.IndiceGlucemico, (kcal - comida.Kcal) / comida.Kcal, a.IndiceGlucemico is null, reglas);
+            a.IndiceGlucemico, (kcal - comida.Kcal) / comida.Kcal, a.IndiceGlucemico is null && !igNoAplica, reglas);
+    }
+
+    // ------------------------------------------------------------------ combinaciones (ACT-11)
+
+    /// <summary>
+    /// Pares base + acompañamiento de grupos distintos y que no sean dos bebidas (p. ej. avena + leche, huevo + guineo).
+    /// Cada parte ya cumple todas las reglas; se elige la cantidad de cada una (½ a 2 la base, 1 o 2 el acompañamiento)
+    /// que deja la suma más cerca de la meta, y se acepta si queda dentro de la tolerancia ampliada.
+    /// </summary>
+    private static IEnumerable<Candidato> Combinaciones(List<AlimentoMotor> aptos, RequerimientoComida comida,
+        PerfilFiltro perfil, CatalogoMotor cat, ParametrosFiltro p)
+    {
+        var bases = aptos.Where(a => p.GruposBase.Contains(a.Grupo)).ToList();
+        var acompanamientos = aptos.Where(a => p.GruposAcompanamiento.Contains(a.Grupo)).ToList();
+        foreach (var b in bases)
+        {
+            double kb = b.KcalPor100 * b.PorcionGramos / 100;
+            foreach (var c in acompanamientos)
+            {
+                if (c.Id == b.Id || c.Grupo == b.Grupo || (b.EsBebida && c.EsBebida)) continue;   // no dos bebidas
+                double kc = c.KcalPor100 * c.PorcionGramos / 100;
+                var (mb, mc) = p.MultiplicadoresBase
+                    .SelectMany(x => p.MultiplicadoresAcompanamiento, (x, y) => (x, y))
+                    .OrderBy(t => Math.Abs(kb * t.x + kc * t.y - comida.Kcal))
+                    .ThenBy(t => Math.Abs(t.x - 1) + Math.Abs(t.y - 1))
+                    .First();
+                double kcal = kb * mb + kc * mc;
+                if (Math.Abs(kcal - comida.Kcal) > comida.Kcal * p.ToleranciaAmpliada + 1e-9) continue;
+                yield return Combinar(CandidatoAlimento(b, mb, comida, perfil, cat, p),
+                                      CandidatoAlimento(c, mc, comida, perfil, cat, p), comida, perfil, cat, p);
+            }
+        }
+    }
+
+    private static Candidato Combinar(Candidato b, Candidato c, RequerimientoComida comida, PerfilFiltro perfil,
+        CatalogoMotor cat, ParametrosFiltro p)
+    {
+        double kcal = b.Kcal + c.Kcal;
+        var reglas = new List<string> { $"Apto para {comida.Nombre} (las dos partes)" };
+        foreach (var id in perfil.Alergenos.Order())
+            reglas.Add($"Sin {cat.NombresAlergenos.GetValueOrDefault(id, $"alérgeno {id}")}");
+        if (perfil.TieneDiabetes)
+        {
+            reglas.Add($"Índice glucémico menor que {p.IgAltoDesde} en las dos partes" + (b.IgSinDato || c.IgSinDato ? " (una sin dato)" : ""));
+            reglas.Add("Azúcares por debajo del límite en las dos partes");
+        }
+        if (perfil.TieneHipertension)
+            reglas.Add($"Sodio menor que {N(p.SodioAltoDesdeMgPor100g, 0)} mg por 100 g en las dos partes");
+
+        int? ig = b.IndiceGlucemico is null && c.IndiceGlucemico is null ? null
+            : Math.Max(b.IndiceGlucemico ?? 0, c.IndiceGlucemico ?? 0);   // el mayor de los dos (conservador)
+        return new Candidato(TipoCandidato.Combinacion, b.Id * 10_000 + c.Id, $"{b.Nombre} + {c.Nombre}", b.Grupo, 1,
+            $"{b.Cantidad} + {c.Cantidad}", b.Gramos + c.Gramos,
+            R(kcal, 1), R(b.ProteinaG + c.ProteinaG, 1), R(b.CarbohidratosG + c.CarbohidratosG, 1), R(b.GrasaG + c.GrasaG, 1),
+            b.AzucaresG is null || c.AzucaresG is null ? null : R(b.AzucaresG.Value + c.AzucaresG.Value, 1),
+            b.SodioMg is null || c.SodioMg is null ? null : R(b.SodioMg.Value + c.SodioMg.Value, 0),
+            ig, (kcal - comida.Kcal) / comida.Kcal, b.IgSinDato || c.IgSinDato, reglas,
+            [new Componente(b.Id, b.Nombre, b.Grupo, b.Multiplicador, b.Cantidad, b.Gramos, b.Kcal),
+             new Componente(c.Id, c.Nombre, c.Grupo, c.Multiplicador, c.Cantidad, c.Gramos, c.Kcal)]);
     }
 
     private static Candidato AjustarPlato(PlatoMotor pl, RequerimientoComida comida, PerfilFiltro perfil,
@@ -210,22 +292,23 @@ public static class FiltroReglas
         double m = MejorMultiplicador(p.MultiplicadoresPlato, pl.KcalPorcion!.Value, comida.Kcal);
         double kcal = pl.KcalPorcion.Value * m;
         double g = pl.PorcionG!.Value * m;
+        bool igNoAplica = pl.IndiceGlucemico is null && pl.Por100g(pl.CarbohidratosGPorcion) < p.IgNoAplicaCarbohidratosMenosDe;
         var reglas = ReglasCumplidas(perfil, cat, p, pl.Nombre, comida.Nombre,
-            ig: pl.IndiceGlucemico, categoriaIg: null,
+            ig: pl.IndiceGlucemico, igNoAplica: igNoAplica,
             azucar100: pl.Por100g(pl.AzucaresGPorcion), sodio100: pl.Por100g(pl.SodioMgPorcion), liquido: false);
         var porciones = m <= 1 ? $"{Fraccion(m)} porción" : $"{Fraccion(m)} porciones";
-        return new Candidato(TipoCandidato.Plato, pl.Id, pl.Nombre, "PLATO", m,
+        return new Candidato(TipoCandidato.Plato, pl.Id, pl.Nombre, pl.GrupoPrincipal, m,
             $"{porciones} ({R(g, 0).ToString("0", Es)} g)", R(g, 0),
             R(kcal, 1), R(pl.ProteinaGPorcion!.Value * m, 1), R(pl.CarbohidratosGPorcion!.Value * m, 1), R(pl.GrasaGPorcion!.Value * m, 1),
             pl.AzucaresGPorcion is null ? null : R(pl.AzucaresGPorcion.Value * m, 1),
             pl.SodioMgPorcion is null ? null : R(pl.SodioMgPorcion.Value * m, 0),
-            pl.IndiceGlucemico, (kcal - comida.Kcal) / comida.Kcal, pl.IndiceGlucemico is null, reglas);
+            pl.IndiceGlucemico, (kcal - comida.Kcal) / comida.Kcal, pl.IndiceGlucemico is null && !igNoAplica, reglas);
     }
 
     // ------------------------------------------------------------------ textos de las reglas cumplidas
 
     private static List<string> ReglasCumplidas(PerfilFiltro perfil, CatalogoMotor cat, ParametrosFiltro p,
-        string nombre, string comida, int? ig, string? categoriaIg, double? azucar100, double? sodio100, bool liquido)
+        string nombre, string comida, int? ig, bool igNoAplica, double? azucar100, double? sodio100, bool liquido)
     {
         var u = liquido ? "100 ml" : "100 g";
         var r = new List<string> { $"Apto para {comida}" };
@@ -233,11 +316,9 @@ public static class FiltroReglas
             r.Add($"Sin {cat.NombresAlergenos.GetValueOrDefault(id, $"alérgeno {id}")}");
         if (perfil.TieneDiabetes)
         {
-            r.Add(ig is null
-                ? (categoriaIg is not null && categoriaIg.StartsWith("no aplica", StringComparison.OrdinalIgnoreCase)
-                    ? "Índice glucémico: no aplica (casi sin carbohidratos)"
-                    : "Índice glucémico sin dato (no es alto según la regla)")
-                : $"Índice glucémico {ig} (menor que {p.IgAltoDesde})");
+            r.Add(ig is not null ? $"Índice glucémico {ig} (menor que {p.IgAltoDesde})"
+                : igNoAplica ? "Índice glucémico: no aplica (casi sin carbohidratos)"
+                : "Índice glucémico sin dato (se permite, pero con menor prioridad)");
             r.Add(azucar100 is null
                 ? "Azúcares sin dato"
                 : $"Azúcares {N(azucar100.Value, 1)} g por {u} (menor que {N(liquido ? p.AzucaresAltoDesdePor100ml : p.AzucaresAltoDesdePor100g, 1)})");

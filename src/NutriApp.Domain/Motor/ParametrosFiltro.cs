@@ -37,6 +37,9 @@ public sealed class ReglaPalabrasAlergeno
     }
 }
 
+/// <summary>ACT-11 · Cambia el grupo que usa el motor para algunos alimentos (p. ej. los huevos, que la tabla pone en Carnes).</summary>
+public sealed record ReasignacionGrupo(string Desde, string Hacia, string? Nombre, Regex Patron);
+
 /// <summary>
 /// ACT-10 · Parámetros del filtro por reglas, leídos del mismo parametros_motor.json (ACT-05).
 /// </summary>
@@ -48,6 +51,22 @@ public sealed class ParametrosFiltro
     public required int MinimoCandidatos { get; init; }             // 3
     public required IReadOnlyList<double> MultiplicadoresAlimento { get; init; }
     public required IReadOnlyList<double> MultiplicadoresPlato { get; init; }
+
+    // Ranking (ACT-11)
+    public required int AlternativasMin { get; init; }              // 3
+    public required int AlternativasMax { get; init; }              // 5
+    public required double PenalizacionIgSinDato { get; init; }     // 0,05 de similitud, solo con diabetes
+    public required double SimilitudMinima { get; init; }           // 0,85
+    public required double GrupoPlatoProteinaMinima { get; init; }  // 10 % de la energía del plato
+    public required IReadOnlySet<string> GrupoPlatoNoCuentanPorEnergia { get; init; }   // GRA: grasa de cocina
+    public required double IgNoAplicaCarbohidratosMenosDe { get; init; }   // 5 g/100 g (igual que ACT-06)
+
+    // Combinaciones (ACT-11): base + acompañamiento en las comidas indicadas (desayuno)
+    public required IReadOnlySet<string> ComidasConCombinaciones { get; init; }
+    public required IReadOnlySet<string> GruposBase { get; init; }
+    public required IReadOnlySet<string> GruposAcompanamiento { get; init; }
+    public required IReadOnlyList<double> MultiplicadoresBase { get; init; }
+    public required IReadOnlyList<double> MultiplicadoresAcompanamiento { get; init; }
 
     // Diabetes
     public required int IgAltoDesde { get; init; }                  // 70 (ISO 26642)
@@ -70,6 +89,8 @@ public sealed class ParametrosFiltro
     public required IReadOnlySet<string> PlatosExcluirClasificacion { get; init; }
     public required IReadOnlySet<string> PlatosExcluirCalidad { get; init; }
     public required bool PlatosExcluirRevisar { get; init; }
+    public required IReadOnlyList<Regex> AlimentosExcluidos { get; init; }          // ACT-11: no son para adultos
+    public required IReadOnlyList<ReasignacionGrupo> ReasignacionesGrupo { get; init; }   // ACT-11
 
     /// <summary>Los parámetros del JSON incrustado (se leen una sola vez).</summary>
     public static ParametrosFiltro Predeterminados { get; } = DesdeJson(ParametrosMotor.LeerJsonIncrustado());
@@ -101,6 +122,20 @@ public sealed class ParametrosFiltro
             MultiplicadoresAlimento = Numeros(mult.GetProperty("alimento")),
             MultiplicadoresPlato = Numeros(mult.GetProperty("plato")),
 
+            AlternativasMin = comidas.GetProperty("alternativas_por_comida").GetProperty("min").GetInt32(),
+            AlternativasMax = comidas.GetProperty("alternativas_por_comida").GetProperty("max").GetInt32(),
+            PenalizacionIgSinDato = comidas.GetProperty("ranking").GetProperty("penalizacion_ig_sin_dato_diabetes").GetDouble(),
+            SimilitudMinima = comidas.GetProperty("ranking").GetProperty("similitud_minima").GetDouble(),
+            GrupoPlatoProteinaMinima = comidas.GetProperty("ranking").GetProperty("grupo_plato_proteina_min_pct_energia").GetDouble(),
+            GrupoPlatoNoCuentanPorEnergia = Conjunto(comidas.GetProperty("ranking").GetProperty("grupo_plato_no_cuentan_por_energia")),
+
+            ComidasConCombinaciones = Conjunto(comidas.GetProperty("combinaciones").GetProperty("comidas")),
+            GruposBase = Conjunto(comidas.GetProperty("combinaciones").GetProperty("base")),
+            GruposAcompanamiento = Conjunto(comidas.GetProperty("combinaciones").GetProperty("acompanamiento")),
+            MultiplicadoresBase = Numeros(comidas.GetProperty("combinaciones").GetProperty("multiplicadores_base")),
+            MultiplicadoresAcompanamiento = Numeros(comidas.GetProperty("combinaciones").GetProperty("multiplicadores_acompanamiento")),
+            IgNoAplicaCarbohidratosMenosDe = comidas.GetProperty("ranking").GetProperty("ig_no_aplica_carbohidratos_menos_de_g_100g").GetDouble(),
+
             IgAltoDesde = dia.GetProperty("ig_alto_desde").GetInt32(),
             CategoriasIgExcluidas = Conjunto(dia.GetProperty("excluir_categoria_ig")),
             AzucaresAltoDesdePor100g = dia.GetProperty("azucares_alto_desde").GetProperty("100 g").GetDouble(),
@@ -130,6 +165,14 @@ public sealed class ParametrosFiltro
             PlatosExcluirClasificacion = Conjunto(platos.GetProperty("excluir_clasificacion")),
             PlatosExcluirCalidad = Conjunto(platos.GetProperty("excluir_calidad_nutricional")),
             PlatosExcluirRevisar = platos.GetProperty("excluir_revisar").GetBoolean(),
+            AlimentosExcluidos = cat.GetProperty("alimentos_excluidos").GetProperty("patrones").EnumerateArray()
+                .Select(x => new Regex(x.GetString()!, op)).ToList(),
+            ReasignacionesGrupo = cat.GetProperty("grupos_motor").GetProperty("reasignar").EnumerateArray()
+                .Select(x => new ReasignacionGrupo(
+                    x.GetProperty("desde").GetString()!, x.GetProperty("hacia").GetString()!,
+                    x.TryGetProperty("nombre", out var n) ? n.GetString() : null,
+                    new Regex(x.GetProperty("patron").GetString()!, op)))
+                .ToList(),
         };
         p.Validar();
         return p;
@@ -144,6 +187,10 @@ public sealed class ParametrosFiltro
         if (MultiplicadoresAlimento.Count == 0 || MultiplicadoresPlato.Count == 0 ||
             MultiplicadoresAlimento.Concat(MultiplicadoresPlato).Any(m => m <= 0))
             throw new InvalidOperationException("Los multiplicadores de porción deben ser positivos.");
+        if (AlternativasMin < 1 || AlternativasMax < AlternativasMin)
+            throw new InvalidOperationException("alternativas_por_comida: min debe ser al menos 1 y max no menor que min.");
+        if (MultiplicadoresBase.Concat(MultiplicadoresAcompanamiento).Any(m => m <= 0))
+            throw new InvalidOperationException("Los multiplicadores de las combinaciones deben ser positivos.");
         if (PalabrasAlergenos.Count == 0)
             throw new InvalidOperationException("Faltan las reglas de palabras clave de alérgenos.");
     }

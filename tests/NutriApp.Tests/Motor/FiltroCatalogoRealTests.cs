@@ -21,6 +21,8 @@ public class FiltroCatalogoRealTests
         var cat = CatalogoCsv.Real;
         var req = CalculadoraRequerimiento.Calcular(perfil.Datos);
         var r = FiltroReglas.Filtrar(cat, perfil.Filtro, req);
+        var alimentos = cat.Alimentos.ToDictionary(a => a.Id);
+        var platos = cat.Platos.ToDictionary(p => p.Id);
 
         Assert.Equal(4, r.Comidas.Count);
         foreach (var comida in r.Comidas)
@@ -35,22 +37,9 @@ public class FiltroCatalogoRealTests
                 // Energía dentro del margen aplicado
                 Assert.True(Math.Abs(c.Kcal - comida.MetaKcal) <= comida.MetaKcal * comida.ToleranciaAplicada + 0.1, $"energía: {donde}");
 
-                if (c.Tipo == TipoCandidato.Alimento)
+                if (c.Tipo == TipoCandidato.Plato)
                 {
-                    var a = cat.Alimentos.Single(x => x.Id == c.Id);
-                    Assert.Contains(comida.TipoComidaId, a.TiposComida);
-                    Assert.False(a.Alergenos.Overlaps(perfil.Filtro.Alergenos), $"alérgeno: {donde}");
-                    if (perfil.Filtro.TieneDiabetes)
-                    {
-                        Assert.False(a.IndiceGlucemico >= P.IgAltoDesde || a.CategoriaIG == "alto", $"IG: {donde}");
-                        Assert.True(a.AzucaresPor100 < (a.EsLiquido ? P.AzucaresAltoDesdePor100ml : P.AzucaresAltoDesdePor100g), $"azúcares: {donde}");
-                    }
-                    if (perfil.Filtro.TieneHipertension)
-                        Assert.True(a.SodioMgPor100 < P.SodioAltoDesdeMgPor100g, $"sodio: {donde}");
-                }
-                else
-                {
-                    var pl = cat.Platos.Single(x => x.Id == c.Id);
+                    var pl = platos[c.Id];
                     Assert.Contains(comida.TipoComidaId, pl.TiposComida);
                     Assert.False(pl.Alergenos.Overlaps(perfil.Filtro.Alergenos), $"alérgeno: {donde}");
                     Assert.NotEqual("baja", pl.CalidadNutricional);
@@ -61,6 +50,26 @@ public class FiltroCatalogoRealTests
                     }
                     if (perfil.Filtro.TieneHipertension)
                         Assert.True(pl.Por100g(pl.SodioMgPorcion) < P.SodioAltoDesdeMgPor100g, $"sodio: {donde}");
+                }
+                else
+                {
+                    // Un alimento, o cada una de las dos partes de una combinación (ACT-11)
+                    List<int> ids = c.Tipo == TipoCandidato.Alimento ? [c.Id] : c.Componentes!.Select(x => x.Id).ToList();
+                    if (c.Tipo == TipoCandidato.Combinacion) Assert.Equal(2, ids.Count);
+                    foreach (var id in ids)
+                    {
+                        var a = alimentos[id];
+                        Assert.True(a.AptoMotor, $"no apto: {donde}");
+                        Assert.Contains(comida.TipoComidaId, a.TiposComida);
+                        Assert.False(a.Alergenos.Overlaps(perfil.Filtro.Alergenos), $"alérgeno: {donde}");
+                        if (perfil.Filtro.TieneDiabetes)
+                        {
+                            Assert.False(a.IndiceGlucemico >= P.IgAltoDesde || a.CategoriaIG == "alto", $"IG: {donde}");
+                            Assert.True(a.AzucaresPor100 < (a.EsLiquido ? P.AzucaresAltoDesdePor100ml : P.AzucaresAltoDesdePor100g), $"azúcares: {donde}");
+                        }
+                        if (perfil.Filtro.TieneHipertension)
+                            Assert.True(a.SodioMgPor100 < P.SodioAltoDesdeMgPor100g, $"sodio: {donde}");
+                    }
                 }
             }
         }
