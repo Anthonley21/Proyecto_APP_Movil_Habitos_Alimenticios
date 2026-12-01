@@ -19,6 +19,21 @@ public class ProteccionTests(FabricaApi api) : IClassFixture<FabricaApi>
         { "GET", "/api/cuenta/mis-datos" },
         { "POST", "/api/cuenta/cerrar-sesion" },
         { "POST", "/api/cuenta/eliminar" },
+        // ACT-10 a ACT-12
+        { "GET", "/api/recomendaciones/candidatos" },
+        { "GET", "/api/recomendaciones/alternativas" },
+        { "GET", "/api/recomendaciones/menu" },
+        { "POST", "/api/recomendaciones/elegir" },
+        { "GET", "/api/alimentos?buscar=arroz" },
+        { "GET", "/api/alimentos/grupos" },
+        { "GET", "/api/alimentos/1" },
+        { "GET", "/api/platos/1" },
+        { "GET", "/api/registros" },
+        { "POST", "/api/registros" },
+        { "PUT", "/api/registros/1" },
+        { "DELETE", "/api/registros/1" },
+        { "GET", "/api/progreso" },
+        { "GET", "/api/progreso/dia" },
     };
 
     [Theory, MemberData(nameof(EndpointsProtegidos))]

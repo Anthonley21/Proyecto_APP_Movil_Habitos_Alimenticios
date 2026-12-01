@@ -31,7 +31,7 @@ public sealed class CuentaController(
         return NoContent();
     }
 
-    /// <summary>Todo lo que NutriApp guarda de ti (derecho de acceso).</summary>
+    /// <summary>Todo lo que NutriApp guarda de ti (derecho de acceso): cuenta, perfil, pesos, registros y elecciones.</summary>
     [HttpGet("mis-datos")]
     [ProducesResponseType<MisDatosRespuesta>(StatusCodes.Status200OK)]
     public async Task<IActionResult> MisDatos()
@@ -54,11 +54,29 @@ public sealed class CuentaController(
                 .Select(h => new PesoRespuesta(h.Fecha, h.PesoKg))
                 .ToListAsync();
 
+        // ACT-12: también lo que registró y las recomendaciones que eligió (se ordena ANTES de proyectar)
+        List<RegistroComidaDatos> registros = perfil is null
+            ? []
+            : await db.RegistrosComida.Where(r => r.PerfilId == perfil.Id)
+                .OrderBy(r => r.Fecha).ThenBy(r => r.Id)
+                .Select(r => new RegistroComidaDatos(r.Fecha, r.TipoComidaId, r.AlimentoId, r.PlatoId, r.Gramos, r.Kcal,
+                    r.ProteinaG, r.CarbohidratosG, r.GrasaG, r.RecomendacionId, r.CreadoEn))
+                .ToListAsync();
+        List<RecomendacionDatos> recomendaciones = perfil is null
+            ? []
+            : await db.Recomendaciones.Where(r => r.PerfilId == perfil.Id)
+                .OrderBy(r => r.Fecha).ThenBy(r => r.Id)
+                .Select(r => new RecomendacionDatos(r.Id, r.Fecha, r.TipoComidaId, r.AlimentoId, r.PlatoId, r.Posicion,
+                    r.Similitud, r.Gramos, r.Kcal, r.Explicacion, r.Elegida, r.CreadoEn))
+                .ToListAsync();
+
         return Ok(new MisDatosRespuesta(
             usuario.Email ?? string.Empty,
             fechaConsentimiento,
             perfil is null ? null : await Mapeo.APerfil(db, perfil, hoy),
-            historial));
+            historial,
+            registros,
+            recomendaciones));
     }
 
     /// <summary>

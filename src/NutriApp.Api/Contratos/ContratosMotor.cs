@@ -85,6 +85,7 @@ public sealed record AlternativasComidaRespuesta(
 /// <param name="GrupoRepetido">true si hubo que repetir grupo por falta de opciones</param>
 /// <param name="PocoParecida">true si la similitud es menor que 0,85 (solo entra si no había otra forma de llegar a 3)</param>
 /// <param name="Componentes">Solo en combinaciones: la base y el acompañamiento</param>
+/// <param name="Explicacion">ACT-12 · Por qué se recomienda, en palabras sencillas</param>
 public sealed record AlternativaRespuesta(
     int Posicion,
     double Similitud,
@@ -107,4 +108,5 @@ public sealed record AlternativaRespuesta(
     double? SodioMg,
     int? IndiceGlucemico,
     IReadOnlyList<string> Reglas,
-    IReadOnlyList<ComponenteRespuesta>? Componentes);
+    IReadOnlyList<ComponenteRespuesta>? Componentes,
+    ExplicacionRespuesta Explicacion);
