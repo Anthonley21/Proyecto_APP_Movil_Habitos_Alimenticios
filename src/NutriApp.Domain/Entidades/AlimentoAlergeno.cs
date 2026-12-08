@@ -2,7 +2,7 @@ namespace NutriApp.Domain.Entidades;
 
 /// <summary>
 /// Alérgenos que contiene cada alimento (varios a varios).
-/// Tabla: "AlimentoAlergeno" (ACT-03).
+/// Tabla: "AlimentosAlergenos" (ACT-03; ACT-07.3: en plural).
 /// </summary>
 public class AlimentoAlergeno
 {

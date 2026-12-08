@@ -143,7 +143,7 @@ public class RankingCosenoTests
     {
         var alimentos = ingredientes.Select((x, i) => new Alimento
         {
-            Id = i + 1, Nombre = $"Ingrediente {i + 1}", GrupoCodigo = x.Grupo, UnidadBase = "100 g", CategoriaIG = "sin dato",
+            Id = i + 1, Nombre = $"Ingrediente {i + 1}", GrupoCodigo = x.Grupo, UnidadBase = "100 g",
             KcalPor100g = x.Kcal100, ProteinaG = x.Proteina100, AptoMotor = true,
         }).ToList();
         var ing = ingredientes.Select((x, i) => new PlatoIngrediente

@@ -128,7 +128,9 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
             BuscadorCatalogo.Resultado(p, cat).Recomendable,
             Nombres(p.Alergenos, cat), p.TiposComida.Order().Select(NombreComida).ToList(),
             p.Datos?.Ingredientes ?? [],
-            Mapear(Advertencias.Para(p, filtro, cat))));
+            Mapear(Advertencias.Para(p, filtro, cat)),
+            // ACT-07.3: los mismos datos, ya separados
+            p.Datos?.TiempoMin, p.Datos?.Origenes ?? [], p.Datos?.Categorias ?? [], p.Datos?.Subtipo));
     }
 
     // ------------------------------------------------------------------ utilidades

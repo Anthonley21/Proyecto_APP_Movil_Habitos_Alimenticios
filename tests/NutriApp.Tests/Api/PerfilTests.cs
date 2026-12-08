@@ -81,7 +81,7 @@ public class PerfilTests(FabricaApi api) : IClassFixture<FabricaApi>
         var db = scope.ServiceProvider.GetRequiredService<NutriAppDbContext>();
         var usuarioId = (await db.Users.SingleAsync(u => u.Email == correo)).Id;
         var perfilId = (await db.PerfilesUsuario.SingleAsync(x => x.UsuarioId == usuarioId)).Id;
-        var historial = await db.HistorialPeso.Where(h => h.PerfilId == perfilId).ToListAsync();
+        var historial = await db.HistorialesPeso.Where(h => h.PerfilId == perfilId).ToListAsync();
         Assert.Single(historial);
         Assert.Equal(68.4m, historial[0].PesoKg);
     }

@@ -3,6 +3,7 @@ namespace NutriApp.Domain.Entidades;
 /// <summary>
 /// 471 recetas con nutrientes por porción calculados desde sus ingredientes.
 /// Tabla: "Platos" (ACT-03).
+/// ACT-07.3 · Los ingredientes sin equivalente ya no se repiten aquí: están en PlatoIngredientes (sin AlimentoId).
 /// </summary>
 public class Plato
 {
@@ -12,14 +13,17 @@ public class Plato
     /// <summary>Nombre del plato</summary>
     public string Nombre { get; set; } = string.Empty;
 
-    /// <summary>Categoría de la fuente</summary>
-    public string? Categoria { get; set; }
+    /// <summary>
+    /// ACT-07.3 · Lo que sigue al tipo en la categoría de la fuente ("Plato Principal - Carne" → "Carne").
+    /// Los tipos están en PlatosCategorias (un plato puede tener varios).
+    /// </summary>
+    public string? Subtipo { get; set; }
 
-    /// <summary>País de origen según la fuente</summary>
-    public string? PaisOrigen { get; set; }
-
-    /// <summary>Origen ecuatoriano</summary>
-    public bool EsEcuatoriana { get; set; }
+    /// <summary>
+    /// ACT-07.3 · Aclaración del origen ("adaptación", "Esmeraldas"). Los países o regiones están en PlatosOrigenes;
+    /// el plato es ecuatoriano si uno de ellos es Ecuador (ya no se guarda EsEcuatoriana).
+    /// </summary>
+    public string? NotaOrigen { get; set; }
 
     /// <summary>preparable en Ecuador · preparable con sustituto · excluida</summary>
     public string Clasificacion { get; set; } = string.Empty;
@@ -66,11 +70,8 @@ public class Plato
     /// <summary>Energía muy distinta a la estimación de la fuente</summary>
     public bool Revisar { get; set; }
 
-    /// <summary>Para definir sustitutos</summary>
-    public string? IngredientesSinEquivalente { get; set; }
-
-    /// <summary>Tiempo de preparación [hh:mm]</summary>
-    public string? Tiempo { get; set; }
+    /// <summary>Tiempo de preparación [min]. ACT-07.3: antes texto "02:30"</summary>
+    public int? TiempoMin { get; set; }
 
     /// <summary>Fácil · Media · Difícil</summary>
     public string? Dificultad { get; set; }

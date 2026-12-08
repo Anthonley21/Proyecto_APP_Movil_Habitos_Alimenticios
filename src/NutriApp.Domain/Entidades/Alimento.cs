@@ -3,6 +3,8 @@ namespace NutriApp.Domain.Entidades;
 /// <summary>
 /// Catálogo de 997 alimentos de Ecuador (tabla USFQ 2021 limpia + azúcares + IG). Valores por 100 g comestibles.
 /// Tabla: "Alimentos" (ACT-03).
+/// ACT-07.3 · Sin datos derivados: los carbohidratos disponibles, la categoría de IG y la carga glucémica se calculan
+/// (Motor/Glucemia.cs) a partir de carbohidratos, fibra e IG, para que no puedan quedar inconsistentes.
 /// </summary>
 public class Alimento
 {
@@ -42,9 +44,6 @@ public class Alimento
     /// <summary>Azúcares totales (ver CalidadAzucar) [g]</summary>
     public decimal? AzucaresG { get; set; }
 
-    /// <summary>Carbohidratos - fibra [g]</summary>
-    public decimal CarbDisponibleG { get; set; }
-
     /// <summary>Sodio [mg]</summary>
     public decimal? SodioMg { get; set; }
 
@@ -81,12 +80,6 @@ public class Alimento
     /// <summary>IG (glucosa = 100)</summary>
     public int? IndiceGlucemico { get; set; }
 
-    /// <summary>bajo · medio · alto · no aplica · sin dato</summary>
-    public string CategoriaIG { get; set; } = string.Empty;
-
-    /// <summary>IG × CarbDisponibleG / 100</summary>
-    public decimal? CargaGlucemica100g { get; set; }
-
     /// <summary>alta · media · estimada · sin dato</summary>
     public string CalidadAzucar { get; set; } = string.Empty;
 
@@ -102,8 +95,8 @@ public class Alimento
     /// <summary>Pendiente de revisión humana</summary>
     public bool Revisar { get; set; }
 
-    /// <summary>Fuente original del dato</summary>
-    public string Fuente { get; set; } = string.Empty;
+    /// <summary>Fuente original del dato (FuentesDatos). ACT-07.3: antes era texto repetido en cada fila</summary>
+    public int? FuenteId { get; set; }
 
     /// <summary>Correcciones aplicadas por el script</summary>
     public string? NotaLimpieza { get; set; }

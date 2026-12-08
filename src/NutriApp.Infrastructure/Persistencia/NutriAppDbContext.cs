@@ -15,15 +15,15 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     public DbSet<Alimento> Alimentos => Set<Alimento>();
     public DbSet<Porcion> Porciones => Set<Porcion>();
     public DbSet<Alergeno> Alergenos => Set<Alergeno>();
-    public DbSet<AlimentoAlergeno> AlimentoAlergeno => Set<AlimentoAlergeno>();
+    public DbSet<AlimentoAlergeno> AlimentosAlergenos => Set<AlimentoAlergeno>();   // ACT-07.3: en plural, como la tabla
     public DbSet<TipoComida> TiposComida => Set<TipoComida>();
-    public DbSet<AlimentoTipoComida> AlimentoTipoComida => Set<AlimentoTipoComida>();
+    public DbSet<AlimentoTipoComida> AlimentosTiposComida => Set<AlimentoTipoComida>();   // ACT-07.3: en plural, como la tabla
     public DbSet<Plato> Platos => Set<Plato>();
     public DbSet<PlatoIngrediente> PlatoIngredientes => Set<PlatoIngrediente>();
-    public DbSet<PlatoTipoComida> PlatoTipoComida => Set<PlatoTipoComida>();
+    public DbSet<PlatoTipoComida> PlatosTiposComida => Set<PlatoTipoComida>();   // ACT-07.3: en plural, como la tabla
     public DbSet<PerfilUsuario> PerfilesUsuario => Set<PerfilUsuario>();
-    public DbSet<PerfilAlergeno> PerfilAlergeno => Set<PerfilAlergeno>();
-    public DbSet<HistorialPeso> HistorialPeso => Set<HistorialPeso>();
+    public DbSet<PerfilAlergeno> PerfilesAlergenos => Set<PerfilAlergeno>();   // ACT-07.3: en plural, como la tabla
+    public DbSet<HistorialPeso> HistorialesPeso => Set<HistorialPeso>();   // ACT-07.3: en plural, como la tabla
     public DbSet<Recomendacion> Recomendaciones => Set<Recomendacion>();
     public DbSet<RegistroComida> RegistrosComida => Set<RegistroComida>();
 
@@ -36,6 +36,13 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     // ACT-09.2 · Condiciones de salud sin regla
     public DbSet<CondicionSalud> CondicionesSalud => Set<CondicionSalud>();
     public DbSet<PerfilCondicion> PerfilesCondiciones => Set<PerfilCondicion>();
+
+    // ACT-07.3 · Normalización: catálogos y tablas varios a varios nuevas
+    public DbSet<Fuente> FuentesDatos => Set<Fuente>();
+    public DbSet<CategoriaPlato> CategoriasPlato => Set<CategoriaPlato>();
+    public DbSet<PlatoCategoria> PlatosCategorias => Set<PlatoCategoria>();
+    public DbSet<Origen> Origenes => Set<Origen>();
+    public DbSet<PlatoOrigen> PlatosOrigenes => Set<PlatoOrigen>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -19,13 +19,13 @@ public static class CargadorCatalogo
     /// <summary>Orden de carga: primero las tablas de las que dependen las demás.</summary>
     public static readonly string[] Tablas =
     [
-        "GruposAlimento", "TiposComida", "Alergenos",
-        "Alimentos", "Porciones", "AlimentoAlergeno", "AlimentoTipoComida",
-        "Platos", "PlatoIngredientes", "PlatoTipoComida",
-    ];
+        "GruposAlimento", "TiposComida", "Alergenos", "FuentesDatos", "CategoriasPlato", "Origenes",
+        "Alimentos", "Porciones", "AlimentosAlergenos", "AlimentosTiposComida",
+        "Platos", "PlatoIngredientes", "PlatosTiposComida", "PlatosCategorias", "PlatosOrigenes",
+    ];   // ACT-07.3: tablas en plural y catálogos nuevos (cada CSV se llama igual que su tabla)
 
     /// <summary>Tablas de usuario que apuntan al catálogo.</summary>
-    private static readonly string[] TablasDeUsuario = ["Recomendaciones", "RegistrosComida", "PerfilAlergeno"];
+    private static readonly string[] TablasDeUsuario = ["Recomendaciones", "RegistrosComida", "PerfilesAlergenos"];
 
     /// <summary>Tablas cargadas desde CSV cuyo Id es autonumérico: hay que mover su contador.</summary>
     private static readonly string[] TablasConIdentidad = ["Porciones"];

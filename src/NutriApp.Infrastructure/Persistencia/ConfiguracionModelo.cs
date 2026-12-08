@@ -1,5 +1,5 @@
-// Generado desde el modelo de ACT-03 (generar_modelo.py · TABLAS). No editar a mano:
-// si cambia el modelo, se regenera para que DDL, diccionario y EF Core no se contradigan.
+// Generado al inicio desde el modelo de ACT-03 (generar_modelo.py · TABLAS). Desde ACT-07.2 se edita a mano:
+// ACT-07.2 agua, ACT-09.2 condiciones, ACT-07.3 normalización (tablas en plural, 1FN, 3FN y catálogos).
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NutriApp.Domain.Entidades;
@@ -27,6 +27,9 @@ internal static class ConfiguracionModelo
                 t.HasCheckConstraint("CK_Alimentos_ProteinaG", @"""ProteinaG"" >= 0");
                 t.HasCheckConstraint("CK_Alimentos_CarbohidratosG", @"""CarbohidratosG"" >= 0");
                 t.HasCheckConstraint("CK_Alimentos_GrasaG", @"""GrasaG"" >= 0");
+                // ACT-07.3: listas cerradas (antes texto libre)
+                t.HasCheckConstraint("CK_Alimentos_CalidadAzucar", @"""CalidadAzucar"" IN ('alta','media','estimada','sin dato')");
+                t.HasCheckConstraint("CK_Alimentos_CalidadIG", @"""CalidadIG"" IN ('alta','media','baja','no aplica','sin dato')");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -42,7 +45,6 @@ internal static class ConfiguracionModelo
             e.Property(x => x.GrasaG).HasColumnType("numeric(7,2)");
             e.Property(x => x.FibraG).HasColumnType("numeric(7,2)");
             e.Property(x => x.AzucaresG).HasColumnType("numeric(7,2)");
-            e.Property(x => x.CarbDisponibleG).HasColumnType("numeric(7,2)");
             e.Property(x => x.SodioMg).HasColumnType("numeric(8,2)");
             e.Property(x => x.GrasaSaturadaG).HasColumnType("numeric(7,2)");
             e.Property(x => x.ColesterolMg).HasColumnType("numeric(7,2)");
@@ -54,14 +56,43 @@ internal static class ConfiguracionModelo
             e.Property(x => x.VitaminaAUg).HasColumnType("numeric(8,2)");
             e.Property(x => x.FolatosUg).HasColumnType("numeric(8,2)");
             e.Property(x => x.VitaminaB12Ug).HasColumnType("numeric(7,2)");
-            e.Property(x => x.CategoriaIG).HasMaxLength(40);
-            e.Property(x => x.CargaGlucemica100g).HasColumnType("numeric(6,1)");
             e.Property(x => x.CalidadAzucar).HasMaxLength(20);
             e.Property(x => x.CalidadIG).HasMaxLength(20);
-            e.Property(x => x.Fuente).HasMaxLength(60);
             e.Property(x => x.NotaLimpieza).HasColumnType("text");
             e.HasIndex(x => x.GrupoCodigo);
             e.HasOne(x => x.Grupo).WithMany().HasForeignKey(x => x.GrupoCodigo).OnDelete(DeleteBehavior.Restrict);
+            // ACT-07.3: la fuente es un catálogo (antes el mismo texto en 997 filas). Nula solo mientras se migra una
+            // base existente: datos/bd/migracion/3_normalizacion_datos.sql la llena.
+            e.HasOne<Fuente>().WithMany().HasForeignKey(x => x.FuenteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ---------- ACT-07.3 · Catálogos nuevos ----------
+
+        mb.Entity<Fuente>(e =>
+        {
+            e.ToTable("FuentesDatos");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Nombre).HasMaxLength(60);
+            e.HasIndex(x => x.Nombre).IsUnique();
+        });
+
+        mb.Entity<CategoriaPlato>(e =>
+        {
+            e.ToTable("CategoriasPlato");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Nombre).HasMaxLength(40);
+            e.HasIndex(x => x.Nombre).IsUnique();
+        });
+
+        mb.Entity<Origen>(e =>
+        {
+            e.ToTable("Origenes");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Nombre).HasMaxLength(60);
+            e.HasIndex(x => x.Nombre).IsUnique();
         });
 
         mb.Entity<Porcion>(e =>
@@ -90,7 +121,7 @@ internal static class ConfiguracionModelo
 
         mb.Entity<AlimentoAlergeno>(e =>
         {
-            e.ToTable("AlimentoAlergeno");
+            e.ToTable("AlimentosAlergenos");   // ACT-07.3: antes "AlimentoAlergeno"
             e.HasKey(x => new { x.AlimentoId, x.AlergenoId });
             e.HasOne(x => x.Alimento).WithMany().HasForeignKey(x => x.AlimentoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Alergeno).WithMany().HasForeignKey(x => x.AlergenoId).OnDelete(DeleteBehavior.Restrict);
@@ -111,7 +142,7 @@ internal static class ConfiguracionModelo
 
         mb.Entity<AlimentoTipoComida>(e =>
         {
-            e.ToTable("AlimentoTipoComida");
+            e.ToTable("AlimentosTiposComida");   // ACT-07.3: antes "AlimentoTipoComida"
             e.HasKey(x => new { x.AlimentoId, x.TipoComidaId });
             e.HasOne(x => x.Alimento).WithMany().HasForeignKey(x => x.AlimentoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.TipoComida).WithMany().HasForeignKey(x => x.TipoComidaId).OnDelete(DeleteBehavior.Restrict);
@@ -119,12 +150,20 @@ internal static class ConfiguracionModelo
 
         mb.Entity<Plato>(e =>
         {
-            e.ToTable("Platos");
+            e.ToTable("Platos", t =>
+            {
+                // ACT-07.3: listas cerradas (antes texto libre) y tiempo en minutos
+                t.HasCheckConstraint("CK_Platos_Clasificacion",
+                    @"""Clasificacion"" IN ('preparable en Ecuador','preparable con sustituto','excluida (ingredientes no disponibles)')");
+                t.HasCheckConstraint("CK_Platos_CalidadNutricional", @"""CalidadNutricional"" IN ('confiable','aceptable','baja')");
+                t.HasCheckConstraint("CK_Platos_Dificultad", @"""Dificultad"" IS NULL OR ""Dificultad"" IN ('Fácil','Media','Difícil')");
+                t.HasCheckConstraint("CK_Platos_TiempoMin", @"""TiempoMin"" IS NULL OR ""TiempoMin"" > 0");
+            });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Nombre).HasMaxLength(200);
-            e.Property(x => x.Categoria).HasMaxLength(100);
-            e.Property(x => x.PaisOrigen).HasMaxLength(120);
+            e.Property(x => x.Subtipo).HasMaxLength(60);
+            e.Property(x => x.NotaOrigen).HasMaxLength(150);
             e.Property(x => x.Clasificacion).HasMaxLength(60);
             e.Property(x => x.KcalPorcion).HasColumnType("numeric(7,1)");
             e.Property(x => x.ProteinaGPorcion).HasColumnType("numeric(7,1)");
@@ -136,16 +175,44 @@ internal static class ConfiguracionModelo
             e.Property(x => x.CargaGlucemicaPorcion).HasColumnType("numeric(6,1)");
             e.Property(x => x.CalidadNutricional).HasMaxLength(20);
             e.Property(x => x.CoberturaIngredientes).HasColumnType("numeric(4,2)");
-            e.Property(x => x.IngredientesSinEquivalente).HasColumnType("text");
-            e.Property(x => x.Tiempo).HasMaxLength(10);
             e.Property(x => x.Dificultad).HasMaxLength(20);
             e.Property(x => x.Url).HasColumnType("text");
             e.Property(x => x.ImagenUrl).HasColumnType("text");
         });
 
+        // ACT-07.3 · Tipos y orígenes de cada plato (antes "Desayuno/Plato Principal - Huevos" e "Italia/Ecuador (…)")
+        mb.Entity<PlatoCategoria>(e =>
+        {
+            e.ToTable("PlatosCategorias", t =>
+            {
+                t.HasCheckConstraint("CK_PlatosCategorias_Orden", @"""Orden"" >= 1");
+            });
+            e.HasKey(x => new { x.PlatoId, x.CategoriaId });
+            e.HasOne(x => x.Plato).WithMany().HasForeignKey(x => x.PlatoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Categoria).WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        mb.Entity<PlatoOrigen>(e =>
+        {
+            e.ToTable("PlatosOrigenes", t =>
+            {
+                t.HasCheckConstraint("CK_PlatosOrigenes_Orden", @"""Orden"" >= 1");
+            });
+            e.HasKey(x => new { x.PlatoId, x.OrigenId });
+            e.HasIndex(x => x.OrigenId);
+            e.HasOne(x => x.Plato).WithMany().HasForeignKey(x => x.PlatoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Origen).WithMany().HasForeignKey(x => x.OrigenId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         mb.Entity<PlatoIngrediente>(e =>
         {
-            e.ToTable("PlatoIngredientes");
+            e.ToTable("PlatoIngredientes", t =>
+            {
+                // ACT-07.3: lista cerrada (antes texto libre)
+                t.HasCheckConstraint("CK_PlatoIngredientes_Estado", @"""Estado"" IN ('ok','condimento','sin cantidad','agua'," +
+                    @"'cantidad asumida (1 cucharada)','adorno (sin cantidad)','disponible sin dato nutricional','sin equivalente'," +
+                    @"'unidad sin peso conocido','convertido de cocido a seco')");
+            });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Texto).HasColumnType("text");
@@ -159,7 +226,7 @@ internal static class ConfiguracionModelo
 
         mb.Entity<PlatoTipoComida>(e =>
         {
-            e.ToTable("PlatoTipoComida");
+            e.ToTable("PlatosTiposComida");   // ACT-07.3: antes "PlatoTipoComida"
             e.HasKey(x => new { x.PlatoId, x.TipoComidaId });
             e.HasOne(x => x.Plato).WithMany().HasForeignKey(x => x.PlatoId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.TipoComida).WithMany().HasForeignKey(x => x.TipoComidaId).OnDelete(DeleteBehavior.Restrict);
@@ -195,7 +262,7 @@ internal static class ConfiguracionModelo
 
         mb.Entity<PerfilAlergeno>(e =>
         {
-            e.ToTable("PerfilAlergeno");
+            e.ToTable("PerfilesAlergenos");   // ACT-07.3: antes "PerfilAlergeno"
             e.HasKey(x => new { x.PerfilId, x.AlergenoId });
             e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Alergeno).WithMany().HasForeignKey(x => x.AlergenoId).OnDelete(DeleteBehavior.Restrict);
@@ -203,7 +270,7 @@ internal static class ConfiguracionModelo
 
         mb.Entity<HistorialPeso>(e =>
         {
-            e.ToTable("HistorialPeso", t =>
+            e.ToTable("HistorialesPeso", t =>   // ACT-07.3: antes "HistorialPeso"
             {
                 t.HasCheckConstraint("CK_HistorialPeso_PesoKg", @"""PesoKg"" BETWEEN 25 AND 300");
             });

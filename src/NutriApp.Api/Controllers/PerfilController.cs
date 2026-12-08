@@ -53,7 +53,7 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
 
         await GuardarAlergenos(perfil.Id, s.AlergenoIds ?? []);
         await GuardarCondiciones(perfil.Id, s.Condiciones ?? []);
-        RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
+        RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialesPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
         await db.SaveChangesAsync();
 
         return CreatedAtAction(nameof(Obtener), await Mapeo.APerfil(db, perfil, Hoy));
@@ -77,7 +77,7 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
         Copiar(s, factor.Value, perfil);
         await GuardarAlergenos(perfil.Id, s.AlergenoIds ?? []);
         await GuardarCondiciones(perfil.Id, s.Condiciones ?? []);
-        RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
+        RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialesPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
         await db.SaveChangesAsync();
 
         return Ok(await Mapeo.APerfil(db, perfil, Hoy));
@@ -199,9 +199,9 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
 
     private async Task GuardarAlergenos(int perfilId, int[] alergenoIds)
     {
-        var actuales = await db.PerfilAlergeno.Where(x => x.PerfilId == perfilId).ToListAsync();
-        db.PerfilAlergeno.RemoveRange(actuales);
-        db.PerfilAlergeno.AddRange(alergenoIds.Distinct().Select(id => new PerfilAlergeno { PerfilId = perfilId, AlergenoId = id }));
+        var actuales = await db.PerfilesAlergenos.Where(x => x.PerfilId == perfilId).ToListAsync();
+        db.PerfilesAlergenos.RemoveRange(actuales);
+        db.PerfilesAlergenos.AddRange(alergenoIds.Distinct().Select(id => new PerfilAlergeno { PerfilId = perfilId, AlergenoId = id }));
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
     private void RegistrarPeso(int perfilId, decimal pesoKg, HistorialPeso? deHoy)
     {
         if (deHoy is null)
-            db.HistorialPeso.Add(new HistorialPeso { PerfilId = perfilId, Fecha = Hoy, PesoKg = pesoKg });
+            db.HistorialesPeso.Add(new HistorialPeso { PerfilId = perfilId, Fecha = Hoy, PesoKg = pesoKg });
         else
             deHoy.PesoKg = pesoKg;
     }
@@ -241,7 +241,7 @@ internal static class Mapeo
 {
     public static async Task<PerfilRespuesta> APerfil(NutriAppDbContext db, PerfilUsuario p, DateOnly hoy)
     {
-        var alergenos = await db.PerfilAlergeno
+        var alergenos = await db.PerfilesAlergenos
             .Where(x => x.PerfilId == p.Id)
             .Join(db.Alergenos, pa => pa.AlergenoId, a => a.Id, (pa, a) => a)
             .OrderBy(a => a.Id)                                   // ordenar ANTES de proyectar: PostgreSQL no

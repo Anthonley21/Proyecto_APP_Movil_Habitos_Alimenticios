@@ -105,7 +105,7 @@ public sealed class ProgresoController(NutriAppDbContext db, IProveedorCatalogo 
             .ToListAsync(ct);
         var kcalPorDia = registros.GroupBy(r => r.Fecha).ToDictionary(g => g.Key, g => (double)g.Sum(x => x.Kcal));
 
-        var pesos = await Db.HistorialPeso.AsNoTracking()
+        var pesos = await Db.HistorialesPeso.AsNoTracking()
             .Where(h => h.PerfilId == perfilId && h.Fecha >= inicio && h.Fecha <= fin)
             .ToListAsync(ct);
 

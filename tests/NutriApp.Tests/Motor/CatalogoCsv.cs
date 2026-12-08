@@ -35,25 +35,27 @@ public static class CatalogoCsv
         {
             Id = I(f["Id"]), Codigo = f["Codigo"], Nombre = f["Nombre"], NombreIngles = f["NombreIngles"], GrupoCodigo = f["GrupoCodigo"], UnidadBase = f["UnidadBase"],
             KcalPor100g = D(f["KcalPor100g"]), ProteinaG = D(f["ProteinaG"]), CarbohidratosG = D(f["CarbohidratosG"]), GrasaG = D(f["GrasaG"]),
+            FibraG = Dn(f["FibraG"]),   // ACT-07.3: la categoría de IG se calcula con carbohidratos − fibra
             AzucaresG = Dn(f["AzucaresG"]), SodioMg = Dn(f["SodioMg"]), IndiceGlucemico = In(f["IndiceGlucemico"]),
-            CategoriaIG = f["CategoriaIG"], EsProductoDeMarca = B(f["EsProductoDeMarca"]), AptoMotor = B(f["AptoMotor"]),
+            EsProductoDeMarca = B(f["EsProductoDeMarca"]), AptoMotor = B(f["AptoMotor"]),
+            CalidadAzucar = f["CalidadAzucar"], CalidadIG = f["CalidadIG"], FuenteId = In(f["FuenteId"]),
         }).ToList();
         var porciones = T("Porciones").Select(f => new Porcion
         {
             Id = I(f["Id"]), AlimentoId = I(f["AlimentoId"]), Descripcion = f["Descripcion"], Gramos = D(f["Gramos"]),
             EsPredeterminada = B(f["EsPredeterminada"]),
         }).ToList();
-        var alimAle = T("AlimentoAlergeno").Select(f => new AlimentoAlergeno { AlimentoId = I(f["AlimentoId"]), AlergenoId = I(f["AlergenoId"]) }).ToList();
-        var alimCom = T("AlimentoTipoComida").Select(f => new AlimentoTipoComida { AlimentoId = I(f["AlimentoId"]), TipoComidaId = I(f["TipoComidaId"]) }).ToList();
+        var alimAle = T("AlimentosAlergenos").Select(f => new AlimentoAlergeno { AlimentoId = I(f["AlimentoId"]), AlergenoId = I(f["AlergenoId"]) }).ToList();
+        var alimCom = T("AlimentosTiposComida").Select(f => new AlimentoTipoComida { AlimentoId = I(f["AlimentoId"]), TipoComidaId = I(f["TipoComidaId"]) }).ToList();
         var platos = T("Platos").Select(f => new Plato
         {
-            Id = I(f["Id"]), Nombre = f["Nombre"], EsEcuatoriana = B(f["EsEcuatoriana"]), Clasificacion = f["Clasificacion"],
+            Id = I(f["Id"]), Nombre = f["Nombre"], Clasificacion = f["Clasificacion"],
             PorcionG = In(f["PorcionG"]), KcalPorcion = Dn(f["KcalPorcion"]), ProteinaGPorcion = Dn(f["ProteinaGPorcion"]),
             CarbohidratosGPorcion = Dn(f["CarbohidratosGPorcion"]), GrasaGPorcion = Dn(f["GrasaGPorcion"]),
             AzucaresGPorcion = Dn(f["AzucaresGPorcion"]), SodioMgPorcion = Dn(f["SodioMgPorcion"]), IndiceGlucemico = In(f["IndiceGlucemico"]),
             CalidadNutricional = f["CalidadNutricional"], Revisar = B(f["Revisar"]),
-            // ACT-12: datos para mostrar el plato
-            PaisOrigen = Txt(f["PaisOrigen"]), Tiempo = Txt(f["Tiempo"]), Dificultad = Txt(f["Dificultad"]),
+            // ACT-12: datos para mostrar el plato (ACT-07.3: normalizados)
+            Subtipo = Txt(f["Subtipo"]), NotaOrigen = Txt(f["NotaOrigen"]), TiempoMin = In(f["TiempoMin"]), Dificultad = Txt(f["Dificultad"]),
             Url = Txt(f["Url"]), ImagenUrl = Txt(f["ImagenUrl"]),
         }).ToList();
         var ingredientes = T("PlatoIngredientes").Select(f => new PlatoIngrediente
@@ -61,12 +63,17 @@ public static class CatalogoCsv
             Id = I(f["Id"]), PlatoId = I(f["PlatoId"]), Orden = I(f["Orden"]), Texto = f["Texto"], AlimentoId = In(f["AlimentoId"]),
             Gramos = Dn(f["Gramos"]), Estado = f["Estado"],
         }).ToList();
-        var platoCom = T("PlatoTipoComida").Select(f => new PlatoTipoComida { PlatoId = I(f["PlatoId"]), TipoComidaId = I(f["TipoComidaId"]) }).ToList();
+        var platoCom = T("PlatosTiposComida").Select(f => new PlatoTipoComida { PlatoId = I(f["PlatoId"]), TipoComidaId = I(f["TipoComidaId"]) }).ToList();
         var alergenos = T("Alergenos").Select(f => new Alergeno { Id = I(f["Id"]), Nombre = f["Nombre"] }).ToList();
         var grupos = T("GruposAlimento").Select(f => new GrupoAlimento { Codigo = f["Codigo"], Nombre = f["Nombre"] }).ToList();
+        // ACT-07.3: orígenes y tipos de plato
+        var origenes = T("Origenes").Select(f => new Origen { Id = I(f["Id"]), Nombre = f["Nombre"] }).ToList();
+        var platoOri = T("PlatosOrigenes").Select(f => new PlatoOrigen { PlatoId = I(f["PlatoId"]), OrigenId = I(f["OrigenId"]), Orden = I(f["Orden"]) }).ToList();
+        var categorias = T("CategoriasPlato").Select(f => new CategoriaPlato { Id = I(f["Id"]), Nombre = f["Nombre"] }).ToList();
+        var platoCat = T("PlatosCategorias").Select(f => new PlatoCategoria { PlatoId = I(f["PlatoId"]), CategoriaId = I(f["CategoriaId"]), Orden = I(f["Orden"]) }).ToList();
 
         return CatalogoMotor.Construir(alimentos, porciones, alimAle, alimCom, platos, ingredientes, platoCom, alergenos,
-            grupos: grupos);
+            grupos: grupos, platoOrigenes: platoOri, origenes: origenes, platoCategorias: platoCat, categorias: categorias);
     }
 
     // ---------------- lectura de CSV (RFC 4180: comillas, comas y saltos de línea dentro de comillas)
