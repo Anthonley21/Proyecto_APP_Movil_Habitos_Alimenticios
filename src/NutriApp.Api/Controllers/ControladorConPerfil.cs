@@ -55,6 +55,20 @@ public abstract class ControladorConPerfil(NutriAppDbContext db, IProveedorCatal
         return (new DatosPerfil(perfil, filtro, catalogo, restricciones), null);
     }
 
+    /// <summary>ACT-09.2 · Condiciones sin regla del perfil (hipoglucemia, hipotensión) con la indicación del médico.</summary>
+    protected async Task<List<CondicionPerfil>> CargarCondiciones(int perfilId, CancellationToken ct)
+    {
+        var filas = await Db.PerfilesCondiciones.AsNoTracking()
+            .Where(x => x.PerfilId == perfilId)
+            .Join(Db.CondicionesSalud.AsNoTracking(), pc => pc.CondicionId, c => c.Id,
+                (pc, c) => new { c.Clave, c.Nombre, pc.IndicacionMedica })
+            .ToListAsync(ct);
+        return filas.Select(f => new CondicionPerfil(f.Clave, f.Nombre, f.IndicacionMedica)).ToList();
+    }
+
+    protected static List<AvisoSaludRespuesta> Mapear(IEnumerable<AvisoSalud> a) =>
+        a.Select(x => new AvisoSaludRespuesta(x.Codigo, x.Texto)).ToList();
+
     /// <summary>Requerimiento de hoy (ACT-08), o 409 si la edad actual quedó fuera de 18 a 80 años (ACT-09.1).</summary>
     protected (Requerimiento? Req, IActionResult? Error) CalcularRequerimiento(PerfilUsuario perfil)
     {

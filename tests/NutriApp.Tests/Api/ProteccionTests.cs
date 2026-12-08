@@ -34,6 +34,8 @@ public class ProteccionTests(FabricaApi api) : IClassFixture<FabricaApi>
         { "DELETE", "/api/registros/1" },
         { "GET", "/api/progreso" },
         { "GET", "/api/progreso/dia" },
+        // ACT-09.2
+        { "GET", "/api/condiciones" },
     };
 
     [Theory, MemberData(nameof(EndpointsProtegidos))]

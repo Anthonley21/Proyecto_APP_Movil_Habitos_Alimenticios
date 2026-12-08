@@ -52,6 +52,7 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
         await db.SaveChangesAsync();   // genera perfil.Id
 
         await GuardarAlergenos(perfil.Id, s.AlergenoIds ?? []);
+        await GuardarCondiciones(perfil.Id, s.Condiciones ?? []);
         RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
         await db.SaveChangesAsync();
 
@@ -75,6 +76,7 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
 
         Copiar(s, factor.Value, perfil);
         await GuardarAlergenos(perfil.Id, s.AlergenoIds ?? []);
+        await GuardarCondiciones(perfil.Id, s.Condiciones ?? []);
         RegistrarPeso(perfil.Id, perfil.PesoKg, await db.HistorialPeso.FirstOrDefaultAsync(h => h.PerfilId == perfil.Id && h.Fecha == Hoy));
         await db.SaveChangesAsync();
 
@@ -144,6 +146,20 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
                 ModelState.AddModelError(nameof(s.AlergenoIds), "Hay alérgenos que no existen (válidos: 1 a 9).");
         }
 
+        // ACT-09.2: condiciones sin regla (existen, sin repetir, y sin contradecir la hipertensión)
+        var condiciones = s.Condiciones ?? [];
+        if (condiciones.Length > 0)
+        {
+            var idsCond = condiciones.Select(c => c.CondicionId).ToArray();
+            if (idsCond.Distinct().Count() != idsCond.Length)
+                ModelState.AddModelError(nameof(s.Condiciones), "Hay condiciones repetidas.");
+            var claves = await db.CondicionesSalud.Where(c => idsCond.Contains(c.Id)).Select(c => c.Clave).ToListAsync();
+            if (claves.Count != idsCond.Distinct().Count())
+                ModelState.AddModelError(nameof(s.Condiciones), "Hay condiciones que no existen (consulta GET /api/condiciones).");
+            if (CondicionesSinRegla.Incompatibilidad(s.TieneHipertension, claves) is { } contradiccion)
+                ModelState.AddModelError(nameof(s.Condiciones), contradiccion);
+        }
+
         if (!ModelState.IsValid)
             return null;
 
@@ -188,6 +204,28 @@ public sealed class PerfilController(NutriAppDbContext db, TimeProvider reloj) :
         db.PerfilAlergeno.AddRange(alergenoIds.Distinct().Select(id => new PerfilAlergeno { PerfilId = perfilId, AlergenoId = id }));
     }
 
+    /// <summary>
+    /// ACT-09.2 · Deja exactamente las condiciones enviadas. Las que ya tenía conservan su fecha de registro
+    /// (solo cambia la indicación); las nuevas quedan con la fecha de hoy.
+    /// </summary>
+    private async Task GuardarCondiciones(int perfilId, CondicionSolicitud[] condiciones)
+    {
+        var actuales = await db.PerfilesCondiciones.Where(x => x.PerfilId == perfilId).ToListAsync();
+        var enviadas = condiciones.ToDictionary(c => c.CondicionId, c => CondicionesSinRegla.LimpiarIndicacion(c.IndicacionMedica));
+
+        db.PerfilesCondiciones.RemoveRange(actuales.Where(a => !enviadas.ContainsKey(a.CondicionId)));
+        foreach (var (id, indicacion) in enviadas)
+        {
+            if (actuales.FirstOrDefault(a => a.CondicionId == id) is { } existente)
+                existente.IndicacionMedica = indicacion;
+            else
+                db.PerfilesCondiciones.Add(new PerfilCondicion
+                {
+                    PerfilId = perfilId, CondicionId = id, IndicacionMedica = indicacion, RegistradaEn = Hoy,
+                });
+        }
+    }
+
     // Un registro por día: si ya hay uno hoy, se actualiza.
     private void RegistrarPeso(int perfilId, decimal pesoKg, HistorialPeso? deHoy)
     {
@@ -210,12 +248,20 @@ internal static class Mapeo
             .Select(a => new AlergenoRespuesta(a.Id, a.Nombre))   // puede ordenar por un objeto creado en C#
             .ToListAsync();
 
+        // ACT-09.2: condiciones sin regla con la indicación del médico (se ordena ANTES de proyectar)
+        var condiciones = await db.PerfilesCondiciones
+            .Where(x => x.PerfilId == p.Id)
+            .Join(db.CondicionesSalud, pc => pc.CondicionId, c => c.Id, (pc, c) => new { pc, c })
+            .OrderBy(x => x.c.Id)
+            .Select(x => new CondicionPerfilRespuesta(x.c.Id, x.c.Clave, x.c.Nombre, x.pc.IndicacionMedica, x.pc.RegistradaEn))
+            .ToListAsync();
+
         var niveles = ParametrosMotor.Predeterminados.NivelesActividad;
         var nivel = niveles.MinBy(n => Math.Abs(n.Factor - (double)p.FactorActividad))!.Clave;
 
         return new PerfilRespuesta(p.Sexo, CalculadoraRequerimiento.EdadActual(p.Edad, p.EdadRegistradaEn, hoy),
             p.EstaturaCm, p.PesoKg, nivel, p.FactorActividad, p.Objetivo, p.TieneDiabetes, p.TieneHipertension,
-            alergenos, p.ActualizadoEn);
+            alergenos, p.ActualizadoEn, condiciones);
     }
 }
 

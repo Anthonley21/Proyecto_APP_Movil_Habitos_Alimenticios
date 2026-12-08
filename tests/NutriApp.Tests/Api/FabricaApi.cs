@@ -61,6 +61,14 @@ public class FabricaApi : WebApplicationFactory<Program>
             db.Alergenos.AddRange(nombres.Select((n, i) => new Alergeno { Id = i + 1, Nombre = n }));
             db.SaveChanges();
         }
+        // ACT-09.2: InMemory no carga los HasData; se agregan las condiciones del catálogo a mano
+        if (!db.CondicionesSalud.Any())
+        {
+            db.CondicionesSalud.AddRange(
+                new CondicionSalud { Id = 1, Clave = "hipoglucemia", Nombre = "Hipoglucemia", Descripcion = "Azúcar baja" },
+                new CondicionSalud { Id = 2, Clave = "hipotension", Nombre = "Hipotensión", Descripcion = "Presión baja" });
+            db.SaveChanges();
+        }
         return host;
     }
 

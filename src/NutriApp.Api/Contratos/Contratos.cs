@@ -77,6 +77,25 @@ public sealed record PerfilSolicitud
     /// <summary>Ids de la tabla Alergenos (1 gluten … 9 ajonjolí).</summary>
     [MaxLength(9, ErrorMessage = "Hay solo 9 alérgenos.")]
     public int[]? AlergenoIds { get; init; } = [];
+
+    /// <summary>
+    /// ACT-09.2 · Condiciones de salud sin regla (GET /api/condiciones: 1 hipoglucemia, 2 hipotensión), cada una con
+    /// lo que indicó el médico. Se registran pero NO cambian el menú. Sin valor o vacío = ninguna.
+    /// </summary>
+    [MaxLength(10, ErrorMessage = "Demasiadas condiciones.")]
+    public CondicionSolicitud[]? Condiciones { get; init; } = [];
+}
+
+/// <summary>ACT-09.2 · Una condición de salud del perfil.</summary>
+public sealed record CondicionSolicitud
+{
+    /// <summary>Id de GET /api/condiciones</summary>
+    [Range(1, int.MaxValue, ErrorMessage = "La condición no es válida.")]
+    public int CondicionId { get; init; }
+
+    /// <summary>Lo que indicó el médico (opcional, máximo 300 caracteres)</summary>
+    [MaxLength(300, ErrorMessage = "La indicación del médico no puede pasar de 300 caracteres.")]
+    public string? IndicacionMedica { get; init; }
 }
 
 public sealed record AlergenoRespuesta(int Id, string Nombre);
@@ -92,7 +111,15 @@ public sealed record PerfilRespuesta(
     bool TieneDiabetes,
     bool TieneHipertension,
     IReadOnlyList<AlergenoRespuesta> Alergenos,
-    DateTime ActualizadoEn);
+    DateTime ActualizadoEn,
+    IReadOnlyList<CondicionPerfilRespuesta> Condiciones);
+
+/// <summary>ACT-09.2 · Condición del catálogo (para la pantalla del perfil).</summary>
+/// <param name="AdaptaMenu">Siempre false: estas condiciones se registran, pero el menú no cambia</param>
+public sealed record CondicionRespuesta(int Id, string Clave, string Nombre, string Descripcion, bool AdaptaMenu);
+
+/// <summary>ACT-09.2 · Condición que tiene la persona, con la indicación de su médico.</summary>
+public sealed record CondicionPerfilRespuesta(int Id, string Clave, string Nombre, string? IndicacionMedica, DateOnly RegistradaEn);
 
 public sealed record PesoRespuesta(DateOnly Fecha, decimal PesoKg);
 

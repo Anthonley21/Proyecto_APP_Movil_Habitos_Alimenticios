@@ -125,6 +125,23 @@
     "duplicados": { "distancia_hamming_max": 6, "dias_a_comparar": 30, "nota": "hash perceptual de 64 bits: 6 bits distintos o menos = la misma imagen" },
     "recordatorios": { "hora_inicio": "08:00", "hora_fin": "20:00", "intervalo_min": 120, "intervalo_rango_min": [30, 240] }
   },
+  "condiciones_sin_regla": {
+    "nota": "ACT-09.2: condiciones de salud que se REGISTRAN pero no cambian el menú (no hay una regla de alimentación general y segura). La app guarda la condición y la indicación del médico, y las muestra como avisos",
+    "fuente": "Se decidió no inventar reglas: la hipoglucemia y la hipotensión tienen causas distintas y su manejo lo indica el médico",
+    "indicacion_max_caracteres": 300,
+    "texto_indicacion": "Tu médico indicó: «{indicacion}»",
+    "texto_generico": "Registraste {nombre}. NutriApp no adapta el menú por esta condición: sigue la indicación de tu médico.",
+    "condiciones": {
+      "hipoglucemia": {
+        "aviso_menu": "Registraste hipoglucemia. El menú no cambia por esta condición, pero procura hacer las 4 comidas del día y no saltarte ninguna. Sigue la indicación de tu médico.",
+        "aviso_comidas_faltantes": "Con hipoglucemia es importante no saltarse comidas. Aún no registras: {comidas}."
+      },
+      "hipotension": {
+        "aviso_menu": "Registraste hipotensión (presión baja). NutriApp no adapta el menú por esta condición: sigue la indicación de tu médico.",
+        "incompatible_con_hipertension": "No puedes marcar hipertensión e hipotensión a la vez. Revisa cuál te diagnosticó tu médico."
+      }
+    }
+  },
   "explicaciones": {
     "nota": "ACT-12: textos del botón «¿Por qué?». Las palabras entre llaves se reemplazan con los datos de la alternativa. Se pueden cambiar sin tocar el código; cada texto se usa solo si aplica (p. ej. 'diabetes_*' solo si la persona tiene diabetes)",
     "parecido": [

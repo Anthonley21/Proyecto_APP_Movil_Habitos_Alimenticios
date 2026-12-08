@@ -353,5 +353,48 @@ internal static class ConfiguracionModelo
             e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
             e.HasOne(x => x.Perfil).WithOne().HasForeignKey<RecordatorioAgua>(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        // ---------- ACT-09.2 · Condiciones de salud sin regla ----------
+
+        mb.Entity<CondicionSalud>(e =>
+        {
+            e.ToTable("CondicionesSalud", t =>
+            {
+                t.HasCheckConstraint("CK_CondicionesSalud_Clave", @"""Clave"" ~ '^[a-z_]+$'");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Clave).HasMaxLength(30);
+            e.Property(x => x.Nombre).HasMaxLength(60);
+            e.Property(x => x.Descripcion).HasMaxLength(200);
+            e.HasIndex(x => x.Clave).IsUnique();
+            e.HasIndex(x => x.Nombre).IsUnique();
+            e.HasData(
+                new CondicionSalud
+                {
+                    Id = 1, Clave = "hipoglucemia", Nombre = "Hipoglucemia",
+                    Descripcion = "Azúcar en la sangre por debajo de lo normal. Se registra; el menú no cambia.",
+                },
+                new CondicionSalud
+                {
+                    Id = 2, Clave = "hipotension", Nombre = "Hipotensión",
+                    Descripcion = "Presión arterial baja. Se registra; el menú no cambia.",
+                });
+        });
+
+        mb.Entity<PerfilCondicion>(e =>
+        {
+            e.ToTable("PerfilesCondiciones", t =>
+            {
+                // Sin indicación = NULL (no un texto vacío o solo con espacios)
+                t.HasCheckConstraint("CK_PerfilesCondiciones_IndicacionMedica",
+                    @"""IndicacionMedica"" IS NULL OR length(btrim(""IndicacionMedica"")) > 0");
+            });
+            e.HasKey(x => new { x.PerfilId, x.CondicionId });
+            e.Property(x => x.IndicacionMedica).HasMaxLength(300);
+            e.Property(x => x.RegistradaEn).HasColumnType("date");
+            e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Condicion).WithMany().HasForeignKey(x => x.CondicionId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

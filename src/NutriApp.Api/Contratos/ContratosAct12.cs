@@ -9,12 +9,18 @@ public sealed record ExplicacionRespuesta(string Resumen, IReadOnlyList<string> 
 
 /// <summary>Menú del día: de 3 a 5 alternativas por comida, cada una con su explicación.</summary>
 /// <param name="AvisoGeneral">NutriApp da sugerencias generales, no sustituye a un profesional (ACT-05)</param>
+/// <param name="AvisosSalud">ACT-09.2: avisos de las condiciones sin regla (hipoglucemia, hipotensión) y lo que indicó el médico</param>
 public sealed record MenuRespuesta(
     DateOnly Fecha,
     double KcalDia,
     RestriccionesRespuesta Restricciones,
     string AvisoGeneral,
-    IReadOnlyList<MenuComidaRespuesta> Comidas);
+    IReadOnlyList<MenuComidaRespuesta> Comidas,
+    IReadOnlyList<AvisoSaludRespuesta> AvisosSalud);
+
+/// <summary>ACT-09.2 · Aviso de una condición de salud sin regla.</summary>
+/// <param name="Codigo">"hipoglucemia", "hipoglucemia_indicacion", "hipoglucemia_comidas", "hipotension", …</param>
+public sealed record AvisoSaludRespuesta(string Codigo, string Texto);
 
 /// <param name="KcalRegistradas">Lo que ya registraste en esa comida ese día</param>
 /// <param name="Elegida">La alternativa que elegiste ese día para esta comida (null si aún no eliges)</param>
@@ -219,6 +225,7 @@ public sealed record RegistrosDiaRespuesta(DateOnly Fecha, double KcalTotal, IRe
 /// <param name="SodioCompleto">false si algún alimento registrado no tiene dato de sodio</param>
 /// <param name="AzucaresG">Azúcares TOTALES registrados (incluyen los de frutas y leche)</param>
 /// <param name="AzucaresLibresMaxG">Referencia OMS de azúcares LIBRES (10 % de la energía): solo orientativa</param>
+/// <param name="AvisosSalud">ACT-09.2: con hipoglucemia, las comidas que aún no registras</param>
 public sealed record ProgresoDiaRespuesta(
     DateOnly Fecha,
     double KcalObjetivo,
@@ -233,7 +240,8 @@ public sealed record ProgresoDiaRespuesta(
     double SodioMaxMg,
     double AzucaresG,
     double AzucaresLibresMaxG,
-    IReadOnlyList<ProgresoComidaRespuesta> Comidas);
+    IReadOnlyList<ProgresoComidaRespuesta> Comidas,
+    IReadOnlyList<AvisoSaludRespuesta> AvisosSalud);
 
 public sealed record ProgresoComidaRespuesta(
     int TipoComidaId, string Comida, double MetaKcal, double KcalConsumidas, double Porcentaje, int Registros, string Estado);
