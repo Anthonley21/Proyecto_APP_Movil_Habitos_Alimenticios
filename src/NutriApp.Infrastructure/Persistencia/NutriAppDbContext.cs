@@ -27,6 +27,12 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     public DbSet<Recomendacion> Recomendaciones => Set<Recomendacion>();
     public DbSet<RegistroComida> RegistrosComida => Set<RegistroComida>();
 
+    // ACT-07.2 · Registro de agua con foto
+    public DbSet<TipoRecipiente> TiposRecipiente => Set<TipoRecipiente>();
+    public DbSet<RegistroAgua> RegistrosAgua => Set<RegistroAgua>();
+    public DbSet<FotoAgua> FotosAgua => Set<FotoAgua>();
+    public DbSet<RecordatorioAgua> RecordatoriosAgua => Set<RecordatorioAgua>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);   // tablas de Identity

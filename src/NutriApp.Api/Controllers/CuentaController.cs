@@ -31,7 +31,7 @@ public sealed class CuentaController(
         return NoContent();
     }
 
-    /// <summary>Todo lo que NutriApp guarda de ti (derecho de acceso): cuenta, perfil, pesos, registros y elecciones.</summary>
+    /// <summary>Todo lo que NutriApp guarda de ti (derecho de acceso): cuenta, perfil, pesos, registros, elecciones y agua (ACT-07.2).</summary>
     [HttpGet("mis-datos")]
     [ProducesResponseType<MisDatosRespuesta>(StatusCodes.Status200OK)]
     public async Task<IActionResult> MisDatos()
@@ -70,13 +70,32 @@ public sealed class CuentaController(
                     r.Similitud, r.Gramos, r.Kcal, r.Explicacion, r.Elegida, r.CreadoEn))
                 .ToListAsync();
 
+        // ACT-07.2: agua registrada (con los metadatos de la foto) y recordatorios
+        List<RegistroAguaDatos> agua = perfil is null
+            ? []
+            : await db.RegistrosAgua.Where(r => r.PerfilId == perfil.Id)
+                .OrderBy(r => r.FechaHoraConsumo).ThenBy(r => r.Id)
+                .Select(r => new RegistroAguaDatos(r.FechaHoraConsumo, r.Fecha, r.CantidadMl, r.Origen, r.Estado, r.CreadoEn,
+                    r.Foto == null ? null : new FotoAguaDatos(r.Foto.FechaTomaExif, r.Foto.MarcaDispositivo,
+                        r.Foto.ModeloDispositivo, r.Foto.AnchoPx, r.Foto.AltoPx, r.Foto.VolumenEstimadoMl, r.Foto.EsAgua,
+                        r.Foto.Confianza, r.Foto.ModeloAnalisis, r.Foto.ClaveArchivo == null)))
+                .ToListAsync();
+        var recordatorio = perfil is null
+            ? null
+            : await db.RecordatoriosAgua.Where(r => r.PerfilId == perfil.Id)
+                .Select(r => new RecordatorioAguaDatos(r.Activo, r.HoraInicio, r.HoraFin, r.IntervaloMin))
+                .FirstOrDefaultAsync();
+
         return Ok(new MisDatosRespuesta(
             usuario.Email ?? string.Empty,
             fechaConsentimiento,
             perfil is null ? null : await Mapeo.APerfil(db, perfil, hoy),
             historial,
             registros,
-            recomendaciones));
+            recomendaciones,
+            perfil?.MetaAguaMl,
+            agua,
+            recordatorio));
     }
 
     /// <summary>
