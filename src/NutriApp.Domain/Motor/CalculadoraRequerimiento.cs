@@ -9,8 +9,10 @@ namespace NutriApp.Domain.Motor;
 /// <param name="EstaturaCm">Estatura [cm]</param>
 /// <param name="FactorActividad">1,2 sedentario … 1,9 muy activo</param>
 /// <param name="Objetivo">bajar · mantener · subir</param>
+/// <param name="FactorCalibracion">ACT-12 - 08.1 · Corrección del gasto con el peso real (1 = sin ajustes)</param>
 public sealed record DatosRequerimiento(
-    string Sexo, int Edad, double PesoKg, double EstaturaCm, double FactorActividad, string Objetivo)
+    string Sexo, int Edad, double PesoKg, double EstaturaCm, double FactorActividad, string Objetivo,
+    double FactorCalibracion = 1)
 {
     /// <summary>Arma los datos desde el perfil guardado, con la edad actualizada a la fecha indicada.</summary>
     public static DatosRequerimiento DesdePerfil(PerfilUsuario perfil, DateOnly hoy) => new(
@@ -19,7 +21,8 @@ public sealed record DatosRequerimiento(
         (double)perfil.PesoKg,
         (double)perfil.EstaturaCm,
         (double)perfil.FactorActividad,
-        perfil.Objetivo);
+        perfil.Objetivo,
+        (double)perfil.FactorCalibracion);
 }
 
 /// <summary>Gramos de cada macronutriente.</summary>
@@ -31,13 +34,14 @@ public sealed record RequerimientoComida(
 
 /// <summary>Resultado del cálculo (ACT-08). Kcal del día redondeadas al entero; comidas y gramos a 1 decimal.</summary>
 /// <param name="TmbKcal">Tasa metabólica basal (Mifflin-St Jeor)</param>
-/// <param name="GastoTotalKcal">TMB × factor de actividad</param>
+/// <param name="GastoTotalKcal">TMB × factor de actividad × factor de calibración (ACT-12 - 08.1)</param>
 /// <param name="AjusteObjetivoKcal">−500 / 0 / +300</param>
 /// <param name="KcalDia">Objetivo diario, ya con el mínimo aplicado</param>
 /// <param name="SeAplicoMinimo">true si el resultado quedó por debajo de 1200 (F) / 1500 (M) y se subió a ese mínimo</param>
 /// <param name="MacrosDia">Gramos diarios con el reparto 50/20/30</param>
 /// <param name="AzucaresLibresMaxG">Tope de azúcares libres (10 % de la energía, OMS)</param>
 /// <param name="Comidas">Desayuno, almuerzo, merienda y cena</param>
+/// <param name="FactorCalibracion">ACT-12 - 08.1 · Factor aplicado al gasto (1 = sin ajustes)</param>
 public sealed record Requerimiento(
     double TmbKcal,
     double GastoTotalKcal,
@@ -46,7 +50,8 @@ public sealed record Requerimiento(
     bool SeAplicoMinimo,
     Macronutrientes MacrosDia,
     double AzucaresLibresMaxG,
-    IReadOnlyList<RequerimientoComida> Comidas);
+    IReadOnlyList<RequerimientoComida> Comidas,
+    double FactorCalibracion = 1);
 
 /// <summary>
 /// ACT-08 · Cálculo del requerimiento diario: TMB → gasto total → ajuste por objetivo → mínimo seguro →
@@ -56,6 +61,7 @@ public static class CalculadoraRequerimiento
 {
     private const double MinPesoKg = 25, MaxPesoKg = 300;          // CHECK de PerfilesUsuario (ACT-03)
     private const double MinEstaturaCm = 100, MaxEstaturaCm = 250;
+    private const double FactorCalibracionMin = 0.5, FactorCalibracionMax = 1.5;   // CHECK de PerfilesUsuario (ACT-12 - 08.1)
 
     public static Requerimiento Calcular(PerfilUsuario perfil, DateOnly hoy, ParametrosMotor? parametros = null) =>
         Calcular(DatosRequerimiento.DesdePerfil(perfil, hoy), parametros);
@@ -72,8 +78,8 @@ public static class CalculadoraRequerimiento
                    + p.CoefEdadAnios * d.Edad
                    + (sexo == 'M' ? p.ConstanteMasculino : p.ConstanteFemenino);
 
-        // 2. Gasto total según la actividad
-        double gasto = tmb * d.FactorActividad;
+        // 2. Gasto total según la actividad (ACT-12 - 08.1: corregido con el peso real, si hay calibración)
+        double gasto = tmb * d.FactorActividad * d.FactorCalibracion;
 
         // 3. Ajuste por objetivo y 4. mínimo seguro
         double ajuste = p.AjusteObjetivoKcal[objetivo];
@@ -99,7 +105,8 @@ public static class CalculadoraRequerimiento
             SeAplicoMinimo: seAplicoMinimo,
             MacrosDia: Macros(kcalDia, p),
             AzucaresLibresMaxG: Redondear(kcalDia * p.FraccionMaxAzucaresLibres / p.KcalPorGramoCarbohidratos, 1),
-            Comidas: comidas);
+            Comidas: comidas,
+            FactorCalibracion: d.FactorCalibracion);
     }
 
     /// <summary>
@@ -142,6 +149,9 @@ public static class CalculadoraRequerimiento
         if (!(d.FactorActividad >= p.FactorMinimo && d.FactorActividad <= p.FactorMaximo))
             throw new ArgumentOutOfRangeException(nameof(d.FactorActividad), d.FactorActividad,
                 $"El factor de actividad debe estar entre {p.FactorMinimo} y {p.FactorMaximo}.");
+        if (!(d.FactorCalibracion >= FactorCalibracionMin && d.FactorCalibracion <= FactorCalibracionMax))
+            throw new ArgumentOutOfRangeException(nameof(d.FactorCalibracion), d.FactorCalibracion,
+                $"El factor de calibración debe estar entre {FactorCalibracionMin} y {FactorCalibracionMax}.");
         if (d.Objetivo is null || !p.AjusteObjetivoKcal.ContainsKey(d.Objetivo.Trim()))
             throw new ArgumentException(
                 $"Objetivo inválido: '{d.Objetivo}'. Use {string.Join(", ", p.AjusteObjetivoKcal.Keys)}.", nameof(d.Objetivo));

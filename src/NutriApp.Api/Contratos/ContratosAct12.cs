@@ -255,7 +255,7 @@ public sealed record ProgresoComidaRespuesta(
     int TipoComidaId, string Comida, double MetaKcal, double KcalConsumidas, double Porcentaje, int Registros, string Estado);
 
 /// <param name="PorcentajeCumplimiento">Días dentro de la meta (±10 %) ÷ días con registros × 100</param>
-/// <param name="Pesos">Pesos registrados en el periodo (se registran al crear o actualizar el perfil)</param>
+/// <param name="Pesos">Pesos registrados en el periodo (al crear o actualizar el perfil, o con POST /api/peso — ACT-12 - 08.1)</param>
 public sealed record ProgresoPeriodoRespuesta(
     DateOnly Desde,
     DateOnly Hasta,

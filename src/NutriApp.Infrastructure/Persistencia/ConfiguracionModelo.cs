@@ -243,6 +243,8 @@ internal static class ConfiguracionModelo
                 t.HasCheckConstraint("CK_PerfilesUsuario_FactorActividad", @"""FactorActividad"" BETWEEN 1.2 AND 1.9");
                 t.HasCheckConstraint("CK_PerfilesUsuario_Objetivo", @"""Objetivo"" IN ('bajar','mantener','subir')");
                 t.HasCheckConstraint("CK_PerfilesUsuario_MetaAguaMl", @"""MetaAguaMl"" IS NULL OR ""MetaAguaMl"" BETWEEN 500 AND 5000");   // ACT-07.2
+                // ACT-12 - 08.1: el rango real (0,85 a 1,15) está en parametros_motor.json; la base solo pone el tope
+                t.HasCheckConstraint("CK_PerfilesUsuario_FactorCalibracion", @"""FactorCalibracion"" BETWEEN 0.5 AND 1.5");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).UseIdentityByDefaultColumn();
@@ -257,6 +259,7 @@ internal static class ConfiguracionModelo
             e.Property(x => x.Objetivo).HasMaxLength(10);
             e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
             e.Property(x => x.MetaAguaMl);                                          // ACT-07.2: meta del médico (opcional)
+            e.Property(x => x.FactorCalibracion).HasColumnType("numeric(4,3)").HasDefaultValue(1m);   // ACT-12 - 08.1
             e.HasOne<IdentityUser>().WithOne().HasForeignKey<PerfilUsuario>(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -413,10 +416,18 @@ internal static class ConfiguracionModelo
             {
                 t.HasCheckConstraint("CK_RecordatoriosAgua_IntervaloMin", @"""IntervaloMin"" BETWEEN 30 AND 240");
                 t.HasCheckConstraint("CK_RecordatoriosAgua_Horas", @"""HoraFin"" > ""HoraInicio""");
+                // ACT-12 - 08.1: las comidas en orden
+                t.HasCheckConstraint("CK_RecordatoriosAgua_HorasComida",
+                    @"""HoraDesayuno"" < ""HoraAlmuerzo"" AND ""HoraAlmuerzo"" < ""HoraCena""");
             });
             e.HasKey(x => x.PerfilId);
             e.Property(x => x.HoraInicio).HasColumnType("time");
             e.Property(x => x.HoraFin).HasColumnType("time");
+            // ACT-12 - 08.1: horas de las comidas (las tomas de agua antes de comer). El valor por defecto en la base
+            // deja con horas válidas a las filas que ya existían.
+            e.Property(x => x.HoraDesayuno).HasColumnType("time").HasDefaultValue(new TimeOnly(7, 0));
+            e.Property(x => x.HoraAlmuerzo).HasColumnType("time").HasDefaultValue(new TimeOnly(12, 30));
+            e.Property(x => x.HoraCena).HasColumnType("time").HasDefaultValue(new TimeOnly(19, 0));
             e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
             e.HasOne(x => x.Perfil).WithOne().HasForeignKey<RecordatorioAgua>(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -462,6 +473,43 @@ internal static class ConfiguracionModelo
             e.Property(x => x.RegistradaEn).HasColumnType("date");
             e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Condicion).WithMany().HasForeignKey(x => x.CondicionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ---------- ACT-12 - 08.1 · Calibración del gasto con el peso real ----------
+
+        mb.Entity<CalibracionEnergia>(e =>
+        {
+            e.ToTable("CalibracionesEnergia", t =>
+            {
+                t.HasCheckConstraint("CK_CalibracionesEnergia_Motivo",
+                    @"""Motivo"" IN ('ajustado','sin_cambio','en_limite','poca_adherencia','bajada_rapida')");
+                t.HasCheckConstraint("CK_CalibracionesEnergia_Factor",
+                    @"""Factor"" BETWEEN 0.5 AND 1.5 AND ""FactorAnterior"" BETWEEN 0.5 AND 1.5");
+                t.HasCheckConstraint("CK_CalibracionesEnergia_Adherencia", @"""Adherencia"" BETWEEN 0 AND 1");
+                t.HasCheckConstraint("CK_CalibracionesEnergia_Ventana", @"""Desde"" < ""Fecha""");
+                t.HasCheckConstraint("CK_CalibracionesEnergia_PesosUsados", @"""PesosUsados"" >= 2");
+                // Solo "ajustado" y "bajada_rapida" cambian el factor
+                t.HasCheckConstraint("CK_CalibracionesEnergia_CambioFactor",
+                    @"""Motivo"" IN ('ajustado','bajada_rapida') OR ""Factor"" = ""FactorAnterior""");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Fecha).HasColumnType("date");
+            e.Property(x => x.Desde).HasColumnType("date");
+            e.Property(x => x.Adherencia).HasColumnType("numeric(4,3)");
+            e.Property(x => x.KcalConsumidasPromedio).HasColumnType("numeric(6,1)");
+            e.Property(x => x.GastoEstimadoKcal).HasColumnType("numeric(6,1)");
+            e.Property(x => x.GastoRealKcal).HasColumnType("numeric(6,1)");
+            e.Property(x => x.CambioRealKg).HasColumnType("numeric(5,2)");
+            e.Property(x => x.CambioPredichoKg).HasColumnType("numeric(5,2)");
+            e.Property(x => x.CambioPredichoSinCalibrarKg).HasColumnType("numeric(5,2)");
+            e.Property(x => x.FactorAnterior).HasColumnType("numeric(4,3)");
+            e.Property(x => x.Factor).HasColumnType("numeric(4,3)");
+            e.Property(x => x.Motivo).HasMaxLength(20);
+            e.Property(x => x.Explicacion).HasMaxLength(400);
+            e.Property(x => x.CreadoEn).HasColumnType("timestamptz");
+            e.HasIndex(x => new { x.PerfilId, x.Fecha }).IsUnique();   // una evaluación por día
+            e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

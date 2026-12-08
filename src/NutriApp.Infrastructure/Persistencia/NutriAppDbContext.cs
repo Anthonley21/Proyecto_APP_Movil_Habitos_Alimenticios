@@ -44,6 +44,9 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     public DbSet<Origen> Origenes => Set<Origen>();
     public DbSet<PlatoOrigen> PlatosOrigenes => Set<PlatoOrigen>();
 
+    // ACT-12 - 08.1 · Calibración del gasto con el peso real
+    public DbSet<CalibracionEnergia> CalibracionesEnergia => Set<CalibracionEnergia>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);   // tablas de Identity

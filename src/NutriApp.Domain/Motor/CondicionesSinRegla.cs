@@ -9,7 +9,9 @@ public sealed record CondicionPerfil(string Clave, string Nombre, string? Indica
 public sealed record AvisoSalud(string Codigo, string Texto);
 
 /// <summary>Textos de una condición (parametros_motor.json, sección "condiciones_sin_regla").</summary>
-public sealed record TextosCondicion(string? AvisoMenu, string? AvisoComidasFaltantes, string? IncompatibleConHipertension);
+/// <param name="AvisoAguaSinMeta">ACT-12 - 08.1 · Aviso si la persona no tiene meta de agua del médico</param>
+public sealed record TextosCondicion(string? AvisoMenu, string? AvisoComidasFaltantes, string? IncompatibleConHipertension,
+    string? AvisoAguaSinMeta = null);
 
 /// <summary>ACT-09.2 · Parámetros de las condiciones sin regla.</summary>
 public sealed class ParametrosCondiciones
@@ -34,7 +36,7 @@ public sealed class ParametrosCondiciones
             Condiciones = c.GetProperty("condiciones").EnumerateObject().ToDictionary(
                 x => x.Name,
                 x => new TextosCondicion(Texto(x.Value, "aviso_menu"), Texto(x.Value, "aviso_comidas_faltantes"),
-                    Texto(x.Value, "incompatible_con_hipertension"))),
+                    Texto(x.Value, "incompatible_con_hipertension"), Texto(x.Value, "aviso_agua_sin_meta"))),
         };
     }
 }
@@ -101,6 +103,22 @@ public static class CondicionesSinRegla
             if (p.Condiciones.TryGetValue(c.Clave, out var t) && t.AvisoComidasFaltantes is { } plantilla)
                 avisos.Add(new AvisoSalud(c.Clave + "_comidas",
                     plantilla.Replace("{comidas}", Unir(comidasSinRegistro))));
+        return avisos;
+    }
+
+    /// <summary>
+    /// ACT-12 - 08.1 · Avisos del agua: con hipotensión y sin meta del médico, se pide registrar la indicación de
+    /// líquidos (la hipotensión entra al cálculo del agua SOLO por la meta del médico).
+    /// </summary>
+    public static IReadOnlyList<AvisoSalud> AvisosAgua(
+        IEnumerable<CondicionPerfil> condiciones, bool tieneMetaMedico, ParametrosCondiciones? parametros = null)
+    {
+        if (tieneMetaMedico) return [];
+        var p = parametros ?? ParametrosCondiciones.Predeterminados;
+        var avisos = new List<AvisoSalud>();
+        foreach (var c in condiciones.OrderBy(c => c.Clave, StringComparer.Ordinal))
+            if (p.Condiciones.TryGetValue(c.Clave, out var t) && t.AvisoAguaSinMeta is { } texto)
+                avisos.Add(new AvisoSalud(c.Clave + "_agua", texto));
         return avisos;
     }
 
