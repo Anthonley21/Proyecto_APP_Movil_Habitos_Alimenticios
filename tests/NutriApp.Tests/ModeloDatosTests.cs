@@ -14,6 +14,7 @@ public class ModeloDatosTests
         "GruposAlimento", "Alimentos", "Porciones", "Alergenos", "AlimentoAlergeno", "TiposComida", "AlimentoTipoComida",
         "Platos", "PlatoIngredientes", "PlatoTipoComida",
         "PerfilesUsuario", "PerfilAlergeno", "HistorialPeso", "Recomendaciones", "RegistrosComida",
+        "TiposRecipiente", "RegistrosAgua", "FotosAgua", "RecordatoriosAgua",   // ACT-07.2
     ];
 
     private static NutriAppDbContext CrearContexto() =>
@@ -22,7 +23,7 @@ public class ModeloDatosTests
             .Options);
 
     [Fact]
-    public void Tiene_las_15_tablas_propias_del_modelo()
+    public void Tiene_las_19_tablas_propias_del_modelo()   // ACT-07.2: + 4 tablas del agua
     {
         using var db = CrearContexto();
         var tablas = db.Model.GetEntityTypes().Select(e => e.GetTableName()).ToHashSet();
@@ -31,24 +32,24 @@ public class ModeloDatosTests
     }
 
     [Fact]
-    public void Tiene_las_23_claves_foraneas_del_modelo()
+    public void Tiene_las_27_claves_foraneas_del_modelo()   // ACT-07.2: + 4 (agua → perfil, foto → registro, foto → recipiente, recordatorio → perfil)
     {
         using var db = CrearContexto();
         var fks = db.Model.GetEntityTypes()
             .Where(e => TablasPropias.Contains(e.GetTableName()))
             .SelectMany(e => e.GetForeignKeys())
             .Count();
-        Assert.Equal(23, fks);
+        Assert.Equal(27, fks);
     }
 
     [Fact]
-    public void Tiene_las_18_restricciones_CHECK_del_modelo()   // ACT-09.1: + CK_PerfilesUsuario_Edad
+    public void Tiene_las_31_restricciones_CHECK_del_modelo()   // ACT-09.1: + Edad; ACT-07.2: + 13 del agua
     {
         using var db = CrearContexto();
         // Las restricciones CHECK solo se guardan en el modelo de diseño (el de las migraciones)
         var modelo = db.GetService<IDesignTimeModel>().Model;
         var checks = modelo.GetEntityTypes().SelectMany(e => e.GetCheckConstraints()).Count();
-        Assert.Equal(18, checks);
+        Assert.Equal(31, checks);
     }
 
     [Fact]

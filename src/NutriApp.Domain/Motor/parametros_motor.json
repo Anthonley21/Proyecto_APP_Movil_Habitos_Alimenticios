@@ -115,6 +115,16 @@
     "sodio_max_mg": 2000,
     "fuente_sodio": "OMS: menos de 2000 mg/día de sodio (5 g de sal)"
   },
+  "hidratacion": {
+    "nota": "ACT-07.2: registro de agua con foto. Solo cuenta el agua; una foto antes de tomar; la persona confirma la cantidad",
+    "meta_bebida_ml": { "F": 1600, "M": 2000 },
+    "fuente_meta": "EFSA (2010): ingesta adecuada de agua total 2,0 L/día mujeres y 2,5 L/día hombres; el 20-30 % viene de los alimentos, así que de bebida quedan ~80 %: 1,6 L y 2,0 L",
+    "meta_personalizada_ml": { "min": 500, "max": 5000, "nota": "PerfilesUsuario.MetaAguaMl: la que indique el médico (p. ej. restricción de líquidos)" },
+    "cantidad_por_registro_ml": { "min": 1, "max": 2000 },
+    "foto_minutos_max": 15,
+    "duplicados": { "distancia_hamming_max": 6, "dias_a_comparar": 30, "nota": "hash perceptual de 64 bits: 6 bits distintos o menos = la misma imagen" },
+    "recordatorios": { "hora_inicio": "08:00", "hora_fin": "20:00", "intervalo_min": 120, "intervalo_rango_min": [30, 240] }
+  },
   "explicaciones": {
     "nota": "ACT-12: textos del botón «¿Por qué?». Las palabras entre llaves se reemplazan con los datos de la alternativa. Se pueden cambiar sin tocar el código; cada texto se usa solo si aplica (p. ej. 'diabetes_*' solo si la persona tiene diabetes)",
     "parecido": [

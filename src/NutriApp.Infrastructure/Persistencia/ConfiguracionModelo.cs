@@ -175,6 +175,7 @@ internal static class ConfiguracionModelo
                 t.HasCheckConstraint("CK_PerfilesUsuario_PesoKg", @"""PesoKg"" BETWEEN 25 AND 300");
                 t.HasCheckConstraint("CK_PerfilesUsuario_FactorActividad", @"""FactorActividad"" BETWEEN 1.2 AND 1.9");
                 t.HasCheckConstraint("CK_PerfilesUsuario_Objetivo", @"""Objetivo"" IN ('bajar','mantener','subir')");
+                t.HasCheckConstraint("CK_PerfilesUsuario_MetaAguaMl", @"""MetaAguaMl"" IS NULL OR ""MetaAguaMl"" BETWEEN 500 AND 5000");   // ACT-07.2
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).UseIdentityByDefaultColumn();
@@ -188,6 +189,7 @@ internal static class ConfiguracionModelo
             e.Property(x => x.FactorActividad).HasColumnType("numeric(4,3)");   // ACT-09: 1,375 y 1,725 necesitan 3 decimales
             e.Property(x => x.Objetivo).HasMaxLength(10);
             e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
+            e.Property(x => x.MetaAguaMl);                                          // ACT-07.2: meta del médico (opcional)
             e.HasOne<IdentityUser>().WithOne().HasForeignKey<PerfilUsuario>(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -257,6 +259,99 @@ internal static class ConfiguracionModelo
             e.HasOne(x => x.Alimento).WithMany().HasForeignKey(x => x.AlimentoId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Plato).WithMany().HasForeignKey(x => x.PlatoId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.Recomendacion).WithMany().HasForeignKey(x => x.RecomendacionId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // ------------------------------------------------------------------ ACT-07.2 · Registro de agua con foto
+
+        mb.Entity<TipoRecipiente>(e =>
+        {
+            e.ToTable("TiposRecipiente", t =>
+            {
+                t.HasCheckConstraint("CK_TiposRecipiente_VolumenTipicoMl", @"""VolumenTipicoMl"" BETWEEN 50 AND 2000");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Nombre).HasMaxLength(40);
+            e.HasIndex(x => x.Nombre).IsUnique();
+            e.HasData(
+                new TipoRecipiente { Id = 1, Nombre = "Vaso", VolumenTipicoMl = 250 },
+                new TipoRecipiente { Id = 2, Nombre = "Taza", VolumenTipicoMl = 240 },
+                new TipoRecipiente { Id = 3, Nombre = "Botella pequeña", VolumenTipicoMl = 500 },
+                new TipoRecipiente { Id = 4, Nombre = "Tomatodo", VolumenTipicoMl = 750 });
+        });
+
+        mb.Entity<RegistroAgua>(e =>
+        {
+            e.ToTable("RegistrosAgua", t =>
+            {
+                t.HasCheckConstraint("CK_RegistrosAgua_CantidadMl", @"""CantidadMl"" IS NULL OR ""CantidadMl"" BETWEEN 1 AND 2000");
+                t.HasCheckConstraint("CK_RegistrosAgua_Origen", @"""Origen"" IN ('foto','manual')");
+                t.HasCheckConstraint("CK_RegistrosAgua_Estado", @"""Estado"" IN ('por_confirmar','confirmado','rechazado')");
+                // Lo confirmado siempre tiene cantidad
+                t.HasCheckConstraint("CK_RegistrosAgua_ConfirmadoConCantidad", @"""Estado"" <> 'confirmado' OR ""CantidadMl"" IS NOT NULL");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.FechaHoraConsumo).HasColumnType("timestamptz");
+            e.Property(x => x.Fecha).HasColumnType("date");
+            e.Property(x => x.Origen).HasMaxLength(10);
+            e.Property(x => x.Estado).HasMaxLength(15);
+            e.Property(x => x.CreadoEn).HasColumnType("timestamptz");
+            e.HasIndex(x => new { x.PerfilId, x.Fecha });
+            // Clave alterna (Id, PerfilId): la usa la FK compuesta de FotosAgua para que el perfil de la foto
+            // sea SIEMPRE el del registro
+            e.HasAlternateKey(x => new { x.Id, x.PerfilId }).HasName("AK_RegistrosAgua_Id_PerfilId");
+            e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        mb.Entity<FotoAgua>(e =>
+        {
+            e.ToTable("FotosAgua", t =>
+            {
+                t.HasCheckConstraint("CK_FotosAgua_HashSha256", @"octet_length(""HashSha256"") = 32");
+                t.HasCheckConstraint("CK_FotosAgua_VolumenEstimadoMl", @"""VolumenEstimadoMl"" IS NULL OR ""VolumenEstimadoMl"" BETWEEN 0 AND 2000");
+                t.HasCheckConstraint("CK_FotosAgua_NivelLlenadoPct", @"""NivelLlenadoPct"" IS NULL OR ""NivelLlenadoPct"" BETWEEN 0 AND 100");
+                t.HasCheckConstraint("CK_FotosAgua_Confianza", @"""Confianza"" IS NULL OR ""Confianza"" BETWEEN 0 AND 1");
+                t.HasCheckConstraint("CK_FotosAgua_Dimensiones", @"""AnchoPx"" > 0 AND ""AltoPx"" > 0 AND ""TamanoBytes"" > 0");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.HashSha256).HasColumnType("bytea");
+            e.Property(x => x.FechaTomaExif).HasColumnType("timestamptz");
+            e.Property(x => x.MarcaDispositivo).HasMaxLength(100);
+            e.Property(x => x.ModeloDispositivo).HasMaxLength(100);
+            e.Property(x => x.RecibidaEn).HasColumnType("timestamptz");
+            e.Property(x => x.Confianza).HasColumnType("numeric(3,2)");
+            e.Property(x => x.ModeloAnalisis).HasMaxLength(100);
+            e.Property(x => x.AnalizadaEn).HasColumnType("timestamptz");
+            e.Property(x => x.ClaveArchivo).HasMaxLength(300);
+
+            // Una foto por registro
+            e.HasIndex(x => x.RegistroAguaId).IsUnique();
+            // La misma persona no sube dos veces el mismo archivo ni dos fotos tomadas en el mismo instante
+            e.HasIndex(x => new { x.PerfilId, x.HashSha256 }).IsUnique().HasDatabaseName("UX_FotosAgua_Perfil_Hash");
+            e.HasIndex(x => new { x.PerfilId, x.FechaTomaExif }).IsUnique().HasDatabaseName("UX_FotosAgua_Perfil_FechaExif");
+
+            // FK compuesta → el PerfilId de la foto tiene que ser el del registro; borrar el registro borra la foto
+            e.HasOne(x => x.Registro).WithOne(r => r.Foto)
+                .HasForeignKey<FotoAgua>(x => new { x.RegistroAguaId, x.PerfilId })
+                .HasPrincipalKey<RegistroAgua>(r => new { r.Id, r.PerfilId })
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.TipoRecipiente).WithMany().HasForeignKey(x => x.TipoRecipienteId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        mb.Entity<RecordatorioAgua>(e =>
+        {
+            e.ToTable("RecordatoriosAgua", t =>
+            {
+                t.HasCheckConstraint("CK_RecordatoriosAgua_IntervaloMin", @"""IntervaloMin"" BETWEEN 30 AND 240");
+                t.HasCheckConstraint("CK_RecordatoriosAgua_Horas", @"""HoraFin"" > ""HoraInicio""");
+            });
+            e.HasKey(x => x.PerfilId);
+            e.Property(x => x.HoraInicio).HasColumnType("time");
+            e.Property(x => x.HoraFin).HasColumnType("time");
+            e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
+            e.HasOne(x => x.Perfil).WithOne().HasForeignKey<RecordatorioAgua>(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

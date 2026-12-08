@@ -103,4 +103,20 @@ public sealed record MisDatosRespuesta(
     PerfilRespuesta? Perfil,
     IReadOnlyList<PesoRespuesta> HistorialPeso,
     IReadOnlyList<RegistroComidaDatos> RegistrosComida,
-    IReadOnlyList<RecomendacionDatos> RecomendacionesElegidas);
+    IReadOnlyList<RecomendacionDatos> RecomendacionesElegidas,
+    int? MetaAguaMl,
+    IReadOnlyList<RegistroAguaDatos> RegistrosAgua,
+    RecordatorioAguaDatos? RecordatorioAgua);
+
+/// <summary>ACT-07.2 · Un registro de agua en "mis datos" (con los datos de su foto si la tuvo; la imagen no se guarda).</summary>
+public sealed record RegistroAguaDatos(
+    DateTime FechaHoraConsumo, DateOnly Fecha, int? CantidadMl, string Origen, string Estado, DateTime CreadoEn,
+    FotoAguaDatos? Foto);
+
+/// <summary>ACT-07.2 · Metadatos y análisis de la foto (sin la imagen ni el GPS; los hashes no se exportan).</summary>
+public sealed record FotoAguaDatos(
+    DateTime FechaTomaExif, string? MarcaDispositivo, string? ModeloDispositivo, int AnchoPx, int AltoPx,
+    int? VolumenEstimadoMl, bool? EsAgua, decimal? Confianza, string? ModeloAnalisis, bool ImagenBorrada);
+
+/// <summary>ACT-07.2 · Configuración de recordatorios de agua.</summary>
+public sealed record RecordatorioAguaDatos(bool Activo, TimeOnly HoraInicio, TimeOnly HoraFin, int IntervaloMin);

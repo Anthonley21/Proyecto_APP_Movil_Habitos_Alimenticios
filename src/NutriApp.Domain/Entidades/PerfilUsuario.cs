@@ -41,4 +41,10 @@ public class PerfilUsuario
 
     /// <summary>Última modificación</summary>
     public DateTime ActualizadoEn { get; set; }
+
+    /// <summary>
+    /// ACT-07.2 · Meta de agua indicada por el médico [ml/día] (por ejemplo, si le restringen los líquidos).
+    /// Vacía = se usa la meta general (parametros_motor.json, sección "hidratacion").
+    /// </summary>
+    public int? MetaAguaMl { get; set; }
 }
