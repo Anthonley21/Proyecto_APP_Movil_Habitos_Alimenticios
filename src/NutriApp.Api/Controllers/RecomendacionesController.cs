@@ -272,13 +272,15 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
     private static OpcionMenuRespuesta Tarjeta(Alternativa a, AlternativasComida comida, DatosPerfil d)
     {
         var c = a.Candidato;
+        var imagen = Imagenes.De(c, d.Catalogo);
         return new OpcionMenuRespuesta(
             a.Posicion, TipoTexto(c.Tipo), c.Id, c.Nombre, c.Cantidad, c.Gramos, c.Kcal,
             Math.Round(c.Kcal / comida.MetaKcal * 100, 1), c.ProteinaG, c.CarbohidratosG, c.GrasaG,
             a.Grupo, a.NombreGrupo, a.Similitud,
-            c.Tipo == TipoCandidato.Plato ? d.Catalogo.Plato(c.Id)?.Datos?.ImagenUrl : null,
+            imagen.Url,   // ACT-12 - 12.1: solo una foto válida (antes, también los marcadores vacíos de la página)
             Componentes(c),
-            Mapear(Explicador.Explicar(a, comida, d.Filtro, d.Catalogo)));
+            Mapear(Explicador.Explicar(a, comida, d.Filtro, d.Catalogo)),
+            Mapear(imagen));
     }
 
     private static AlternativasComidaRespuesta Mapear(AlternativasComida c, DatosPerfil d) => new(
@@ -293,7 +295,8 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             a.Candidato.ProteinaG, a.Candidato.CarbohidratosG, a.Candidato.GrasaG,
             a.Candidato.AzucaresG, a.Candidato.SodioMg, a.Candidato.IndiceGlucemico, a.Candidato.Reglas,
             Componentes(a.Candidato),
-            Mapear(Explicador.Explicar(a, c, d.Filtro, d.Catalogo)))).ToList());
+            Mapear(Explicador.Explicar(a, c, d.Filtro, d.Catalogo)),
+            Mapear(Imagenes.De(a.Candidato, d.Catalogo)))).ToList());
 
     private static CandidatosComidaRespuesta Mapear(CandidatosComida c, int limite) => new(
         c.TipoComidaId, c.Comida, c.MetaKcal, Math.Round(c.ToleranciaAplicada * 100, 0), c.MinKcal, c.MaxKcal,

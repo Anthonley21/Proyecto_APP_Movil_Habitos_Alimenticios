@@ -52,7 +52,9 @@ public sealed record CandidatoRespuesta(
     IReadOnlyList<ComponenteRespuesta>? Componentes);
 
 /// <summary>Una parte de una combinación (ACT-11).</summary>
-public sealed record ComponenteRespuesta(int Id, string Nombre, string Grupo, string Cantidad, double Gramos, double Kcal);
+/// <param name="Imagen">ACT-12 - 12.1 · Ícono del grupo (los alimentos no tienen foto)</param>
+public sealed record ComponenteRespuesta(int Id, string Nombre, string Grupo, string Cantidad, double Gramos, double Kcal,
+    ImagenRespuesta Imagen);
 
 // ---------- ACT-11 · Ranking por similitud coseno ----------
 
@@ -109,4 +111,5 @@ public sealed record AlternativaRespuesta(
     int? IndiceGlucemico,
     IReadOnlyList<string> Reglas,
     IReadOnlyList<ComponenteRespuesta>? Componentes,
-    ExplicacionRespuesta Explicacion);
+    ExplicacionRespuesta Explicacion,
+    ImagenRespuesta Imagen);

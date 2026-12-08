@@ -133,7 +133,7 @@
     "horas_comida": { "desayuno": "07:00", "almuerzo": "12:30", "cena": "19:00", "nota": "Valores iniciales de RecordatoriosAgua; la persona los cambia" },
     "antes_de_comer": {
       "nota": "ACT-12 - 08.1: para el objetivo 'bajar' (todas las edades). Las tomas son parte de la meta del día, no se suman a ella",
-      "fuente": "Dennis et al. (2010): 500 ml antes de cada comida + dieta hipocalórica = ~2 kg más de pérdida en 12 semanas en adultos de 55 a 75 años. Davy et al. (2007): el efecto en la saciedad se vio en adultos mayores, no en jóvenes",
+      "fuente": "Dennis et al. (2010): 500 ml antes de cada comida + dieta hipocalórica = ~2 kg más de pérdida en 12 semanas en adultos de 55 a 75 años. Van Walleghen et al. (2007): el efecto en la saciedad se vio en adultos mayores, no en jóvenes",
       "objetivo": "bajar",
       "ml_por_toma": 500,
       "minutos_antes": 30,
@@ -260,6 +260,16 @@
         { "desde": "SNA", "hacia": "SAL", "nombre": "Salsas y condimentos", "patron": "^salsa" }
       ]
     }
+  },
+  "imagenes": {
+    "nota": "ACT-12 - 12.1: los alimentos no tienen foto en ninguna fuente: se muestra un ícono por grupo (los trabajos relacionados dejan un «sin imagen», Hauptmann et al. [9]; aquí se muestra al menos el grupo). Los platos usan la foto de su receta, con el sitio y el enlace como crédito; si no tienen una foto válida, el ícono de su grupo. El ícono va siempre, para mostrarlo mientras carga la foto o si no carga",
+    "iconos_grupo": {
+      "CER": "cereales", "FRU": "frutas", "VEG": "vegetales", "LEG": "leguminosas", "CAR": "carnes", "PES": "pescados",
+      "LAC": "lacteos", "GRA": "grasas", "AZU": "azucares", "SNA": "snacks", "BEB": "bebidas",
+      "HUE": "huevos", "SAL": "salsas", "OTR": "otros"
+    },
+    "icono_predeterminado": "otros",
+    "sitios_foto": { "www.recetasdesbieta.com": "Recetas de Esbieta", "recetaskwa.com": "Recetas Kwa" }
   },
   "caso_prueba_act08": {
     "perfil": { "sexo": "F", "edad": 30, "peso_kg": 70, "estatura_cm": 160, "actividad": "ligero", "objetivo": "bajar" },
