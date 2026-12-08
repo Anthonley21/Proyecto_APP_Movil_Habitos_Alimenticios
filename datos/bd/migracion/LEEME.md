@@ -7,7 +7,7 @@ este orden, **una sola vez**:
 |---|---|---|---|
 | 0 | Respaldo | Neon → Branches → crear `respaldo-antes-de-cambios` desde la rama principal | Si algo falla, se restaura desde ahí |
 | 1 | `1_act06_2_corregir_ceros.sql` | SQL Editor de Neon, base `nutriapp` | Usa columnas que la normalización quita (`CarbDisponibleG`, `CategoriaIG`, `CargaGlucemica100g`): va **antes** de las migraciones |
-| 2 | Migraciones | `dotnet ef database update --project src/NutriApp.Infrastructure --startup-project src/NutriApp.Api` | Aplica en orden `RegistroAgua` (ACT-07.2), `CondicionesSalud` (ACT-09.2), `Normalizacion` (ACT-07.3) y `AguaPesoCalibracion` (ACT-12 - 08.1) |
+| 2 | Migraciones | `dotnet ef database update --project src/NutriApp.Infrastructure --startup-project src/NutriApp.Api` | Aplica `CorreccionesRevision`: una sola migración con los cambios de ACT-07.2 (agua), ACT-09.2 (condiciones), ACT-07.3 (normalización) y ACT-12 - 08.1 (peso y calibración) |
 | 3 | `3_normalizacion_datos.sql` | SQL Editor de Neon, base `nutriapp` | Llena las tablas y columnas nuevas de la normalización. La última consulta debe decir **OK** en todo |
 | 4 | Prueba | `datos/bd/pruebas/act07_3_normalizacion.sql` (14 OK), `act08_1_agua_peso_calibracion.sql` (14 OK) y, si quieres, las de 07.2 (12 OK) y 09.2 (9 OK) | No cambian datos (cada una borra lo que crea) |
 | 5 | API | `secrets.json` con la cadena de la base principal, reiniciar la API, probar en Swagger | La API lee el catálogo una vez al arrancar |
