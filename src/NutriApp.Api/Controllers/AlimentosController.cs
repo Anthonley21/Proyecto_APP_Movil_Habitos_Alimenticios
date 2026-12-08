@@ -71,7 +71,10 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
                 r.KcalPorcion, r.Recomendable,
                 Mapear(r.Tipo == TipoCandidato.Plato
                     ? Advertencias.Para(cat.Plato(r.Id)!, filtro, cat)
-                    : Advertencias.Para(cat.Alimento(r.Id)!, filtro, cat)))).ToList()));
+                    : Advertencias.Para(cat.Alimento(r.Id)!, filtro, cat)),
+                Mapear(r.Tipo == TipoCandidato.Plato && cat.Plato(r.Id) is { } pl
+                    ? Imagenes.De(pl.GrupoPrincipal, pl.Datos?.ImagenUrl, pl.Datos?.Url)
+                    : Imagenes.De(r.Grupo)))).ToList()));
     }
 
     /// <summary>Grupos de alimentos con cuántos alimentos y platos tiene cada uno (para filtrar el buscador).</summary>
@@ -106,7 +109,8 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
             Nutr(CalculoConsumo.DeAlimento(a, 100)), Nutr(CalculoConsumo.DeAlimento(a, a.PorcionGramos)),
             a.IndiceGlucemico, a.CategoriaIG, a.EsProductoDeMarca, r.Recomendable,
             Nombres(a.Alergenos, cat), a.TiposComida.Order().Select(NombreComida).ToList(),
-            Mapear(Advertencias.Para(a, filtro, cat))));
+            Mapear(Advertencias.Para(a, filtro, cat)),
+            Mapear(Imagenes.De(a.Grupo))));
     }
 
     /// <summary>Detalle de un plato: nutrientes por porción, ingredientes, tiempo, dificultad, foto y advertencias.</summary>
@@ -121,16 +125,18 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
             return Problem(statusCode: StatusCodes.Status404NotFound, title: "No existe ese plato");
 
         var n = p.PorcionG is > 0 ? CalculoConsumo.DePlato(p, p.PorcionG.Value) : null;
+        var imagen = Imagenes.De(p.GrupoPrincipal, p.Datos?.ImagenUrl, p.Datos?.Url);
         return Ok(new PlatoDetalleRespuesta(
             p.Id, p.Nombre, p.GrupoPrincipal, cat.NombreGrupo(p.GrupoPrincipal), p.EsEcuatoriana, p.Datos?.PaisOrigen,
             p.PorcionG ?? 0, n is null ? new NutrientesRespuesta(0, 0, 0, 0, null, null) : Nutr(n),
-            p.IndiceGlucemico, p.Datos?.Tiempo, p.Datos?.Dificultad, p.Datos?.Url, p.Datos?.ImagenUrl,
+            p.IndiceGlucemico, p.Datos?.Tiempo, p.Datos?.Dificultad, p.Datos?.Url, imagen.Url,
             BuscadorCatalogo.Resultado(p, cat).Recomendable,
             Nombres(p.Alergenos, cat), p.TiposComida.Order().Select(NombreComida).ToList(),
             p.Datos?.Ingredientes ?? [],
             Mapear(Advertencias.Para(p, filtro, cat)),
             // ACT-07.3: los mismos datos, ya separados
-            p.Datos?.TiempoMin, p.Datos?.Origenes ?? [], p.Datos?.Categorias ?? [], p.Datos?.Subtipo));
+            p.Datos?.TiempoMin, p.Datos?.Origenes ?? [], p.Datos?.Categorias ?? [], p.Datos?.Subtipo,
+            Mapear(imagen)));
     }
 
     // ------------------------------------------------------------------ utilidades

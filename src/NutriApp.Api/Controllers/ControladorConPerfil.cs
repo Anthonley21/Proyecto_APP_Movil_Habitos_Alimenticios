@@ -123,5 +123,9 @@ public abstract class ControladorConPerfil(NutriAppDbContext db, IProveedorCatal
     protected static ExplicacionRespuesta Mapear(Explicacion e) => new(e.Resumen, e.Puntos);
 
     protected static List<ComponenteRespuesta>? Componentes(Candidato c) =>
-        c.Componentes?.Select(x => new ComponenteRespuesta(x.Id, x.Nombre, x.Grupo, x.Cantidad, x.Gramos, x.Kcal)).ToList();
+        c.Componentes?.Select(x => new ComponenteRespuesta(x.Id, x.Nombre, x.Grupo, x.Cantidad, x.Gramos, x.Kcal,
+            Mapear(Imagenes.De(x.Grupo)))).ToList();
+
+    /// <summary>ACT-12 - 12.1</summary>
+    protected static ImagenRespuesta Mapear(ImagenCatalogo i) => new(i.Tipo, i.Icono, i.Url, i.Fuente, i.FuenteUrl);
 }

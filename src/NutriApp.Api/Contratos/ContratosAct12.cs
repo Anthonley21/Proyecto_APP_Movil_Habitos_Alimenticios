@@ -39,7 +39,8 @@ public sealed record ElegidaRespuesta(int RecomendacionId, string Tipo, int Id, 
 
 /// <summary>Una tarjeta del menú (ACT-15): qué comer, cuánto, y por qué.</summary>
 /// <param name="Tipo">"alimento", "plato" o "combinacion"</param>
-/// <param name="ImagenUrl">Foto del plato (solo platos; puede ser null)</param>
+/// <param name="ImagenUrl">Foto del plato (solo platos; puede ser null). ACT-12 - 12.1: mejor usar Imagen</param>
+/// <param name="Imagen">ACT-12 - 12.1 · Foto de la receta o ícono del grupo (siempre trae el ícono)</param>
 public sealed record OpcionMenuRespuesta(
     int Posicion,
     string Tipo,
@@ -57,7 +58,8 @@ public sealed record OpcionMenuRespuesta(
     double Similitud,
     string? ImagenUrl,
     IReadOnlyList<ComponenteRespuesta>? Componentes,
-    ExplicacionRespuesta Explicacion);
+    ExplicacionRespuesta Explicacion,
+    ImagenRespuesta Imagen);
 
 /// <summary>Botón «Elegir»: guarda la alternativa como elegida y la registra como comida.</summary>
 public sealed record ElegirSolicitud
@@ -107,7 +109,8 @@ public sealed record ResultadoBusquedaRespuesta(
     string Unidad,
     double KcalPorcion,
     bool Recomendable,
-    IReadOnlyList<AdvertenciaRespuesta> Advertencias);
+    IReadOnlyList<AdvertenciaRespuesta> Advertencias,
+    ImagenRespuesta Imagen);
 
 public sealed record GrupoRespuesta(string Codigo, string Nombre, int Alimentos, int Platos);
 
@@ -132,7 +135,8 @@ public sealed record AlimentoDetalleRespuesta(
     bool Recomendable,
     IReadOnlyList<string> Alergenos,
     IReadOnlyList<string> Comidas,
-    IReadOnlyList<AdvertenciaRespuesta> Advertencias);
+    IReadOnlyList<AdvertenciaRespuesta> Advertencias,
+    ImagenRespuesta Imagen);
 
 /// <param name="PaisOrigen">Texto armado: "Italia/Ecuador (adaptación)"</param>
 /// <param name="Tiempo">"02:30" (armado desde TiempoMin)</param>
@@ -160,7 +164,22 @@ public sealed record PlatoDetalleRespuesta(
     int? TiempoMin,
     IReadOnlyList<string> Origenes,
     IReadOnlyList<string> Categorias,
-    string? Subtipo);
+    string? Subtipo,
+    ImagenRespuesta Imagen);
+
+// ---------- ACT-12 - 12.1 · Imágenes ----------
+
+/// <summary>
+/// Qué imagen mostrar. Los alimentos no tienen foto en las fuentes: llevan el ícono de su grupo. Los platos llevan la
+/// foto de su receta (con el sitio y el enlace para el crédito) o, si no tiene una válida, el ícono de su grupo.
+/// </summary>
+/// <param name="Tipo">"foto" o "icono"</param>
+/// <param name="Icono">Siempre: nombre del ícono del grupo en la app ("frutas", "carnes", "otros"…); sirve también
+/// mientras carga la foto o si no carga</param>
+/// <param name="Url">Solo con foto</param>
+/// <param name="Fuente">Solo con foto: sitio de la receta ("Recetas Kwa")</param>
+/// <param name="FuenteUrl">Solo con foto: página de la receta</param>
+public sealed record ImagenRespuesta(string Tipo, string Icono, string? Url, string? Fuente, string? FuenteUrl);
 
 // ---------- ACT-12 · Registro de comidas ----------
 
