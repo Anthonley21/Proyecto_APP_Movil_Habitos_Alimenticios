@@ -57,11 +57,17 @@ public sealed class ProgresoController(NutriAppDbContext db, IProveedorCatalogo 
         }).ToList();
 
         var p = CalculadoraProgreso.Dia(dia, req!, consumos);
+
+        // ACT-09.2: con hipoglucemia, recordar las comidas que aún no tienen registros
+        var sinRegistro = p.Comidas.Where(c => c.Registros == 0).Select(c => c.Comida).ToList();
+        var avisosSalud = CondicionesSinRegla.AvisosProgreso(await CargarCondiciones(datos.Perfil.Id, ct), sinRegistro);
+
         return Ok(new ProgresoDiaRespuesta(p.Fecha, p.KcalObjetivo, p.KcalConsumidas, p.Porcentaje, p.KcalRestantes, p.Estado,
             Macros(p.MacrosObjetivo), Macros(p.MacrosConsumidos), p.SodioMg, p.SodioCompleto, p.SodioMaxMg,
             p.AzucaresG, p.AzucaresLibresMaxG,
             p.Comidas.Select(c => new ProgresoComidaRespuesta(c.TipoComidaId, c.Comida, c.MetaKcal, c.KcalConsumidas,
-                c.Porcentaje, c.Registros, c.Estado)).ToList()));
+                c.Porcentaje, c.Registros, c.Estado)).ToList(),
+            Mapear(avisosSalud)));
     }
 
     /// <summary>

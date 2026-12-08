@@ -107,8 +107,11 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
                 alt.Alternativas.Select(a => Tarjeta(a, alt, ctx.Datos)).ToList());
         }).ToList();
 
+        // ACT-09.2: avisos de las condiciones sin regla (el menú en sí no cambia)
+        var avisosSalud = CondicionesSinRegla.AvisosMenu(await CargarCondiciones(perfilId, ct));
+
         return Ok(new MenuRespuesta(dia, ctx.Requerimiento.KcalDia, ctx.Datos.Restricciones,
-            Plantillas.Predeterminadas.AvisoGeneral, comidas));
+            Plantillas.Predeterminadas.AvisoGeneral, comidas, Mapear(avisosSalud)));
     }
 
     /// <summary>

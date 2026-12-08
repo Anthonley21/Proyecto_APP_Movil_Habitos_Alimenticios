@@ -33,6 +33,10 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     public DbSet<FotoAgua> FotosAgua => Set<FotoAgua>();
     public DbSet<RecordatorioAgua> RecordatoriosAgua => Set<RecordatorioAgua>();
 
+    // ACT-09.2 · Condiciones de salud sin regla
+    public DbSet<CondicionSalud> CondicionesSalud => Set<CondicionSalud>();
+    public DbSet<PerfilCondicion> PerfilesCondiciones => Set<PerfilCondicion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);   // tablas de Identity
