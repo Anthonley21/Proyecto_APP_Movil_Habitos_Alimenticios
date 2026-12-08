@@ -90,7 +90,7 @@ public class CombinacionesYGruposTests
 
     private static Alimento Al(int id, string nombre, string grupo) => new()
     {
-        Id = id, Nombre = nombre, GrupoCodigo = grupo, UnidadBase = "100 g", CategoriaIG = "sin dato",
+        Id = id, Nombre = nombre, GrupoCodigo = grupo, UnidadBase = "100 g",
         KcalPor100g = 100, ProteinaG = 10, AptoMotor = true,
     };
     private static Porcion Po(int id) => new() { Id = id, AlimentoId = id, Descripcion = "1 porción", Gramos = 100, EsPredeterminada = true };

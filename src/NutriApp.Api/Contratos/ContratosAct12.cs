@@ -134,6 +134,10 @@ public sealed record AlimentoDetalleRespuesta(
     IReadOnlyList<string> Comidas,
     IReadOnlyList<AdvertenciaRespuesta> Advertencias);
 
+/// <param name="PaisOrigen">Texto armado: "Italia/Ecuador (adaptación)"</param>
+/// <param name="Tiempo">"02:30" (armado desde TiempoMin)</param>
+/// <param name="Origenes">ACT-07.3: países o regiones en orden ("Italia", "Ecuador")</param>
+/// <param name="Categorias">ACT-07.3: tipos del plato ("Desayuno", "Plato Principal")</param>
 public sealed record PlatoDetalleRespuesta(
     int Id,
     string Nombre,
@@ -152,7 +156,11 @@ public sealed record PlatoDetalleRespuesta(
     IReadOnlyList<string> Alergenos,
     IReadOnlyList<string> Comidas,
     IReadOnlyList<string> Ingredientes,
-    IReadOnlyList<AdvertenciaRespuesta> Advertencias);
+    IReadOnlyList<AdvertenciaRespuesta> Advertencias,
+    int? TiempoMin,
+    IReadOnlyList<string> Origenes,
+    IReadOnlyList<string> Categorias,
+    string? Subtipo);
 
 // ---------- ACT-12 · Registro de comidas ----------
 

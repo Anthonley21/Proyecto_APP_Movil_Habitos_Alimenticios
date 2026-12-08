@@ -1,4 +1,5 @@
-"""ACT-07 · Genera las entidades (Domain) y la configuración de EF Core (Infrastructure) desde el modelo
+"""ACT-07 · (YA NO SE USA desde ACT-07.2/07.3: las entidades y ConfiguracionModelo.cs se editan a mano; ejecutarlo
+borraría el agua, las condiciones y la normalización.) Genera las entidades (Domain) y la configuración de EF Core (Infrastructure) desde el modelo
 de ACT-03 (TABLAS de generar_modelo.py), para que el DDL, el diccionario de datos y EF Core no se contradigan.
 
 Uso:  python generar_entidades.py <ruta a la carpeta de ACT-03 con generar_modelo.py> <raíz del repositorio>
@@ -6,6 +7,9 @@ Ej.:  python datos/herramientas/generar_entidades.py ../ACT-03_Modelo_de_datos .
 Sobrescribe: src/NutriApp.Domain/Entidades/*.cs y src/NutriApp.Infrastructure/Persistencia/{ConfiguracionModelo,NutriAppDbContext}.cs
 """
 import re, sys
+if "--forzar" not in sys.argv:
+    sys.exit("ACT-07.3: herramienta obsoleta (sobrescribiría las entidades actuales). Usa --forzar solo si sabes lo que haces.")
+sys.argv = [a for a in sys.argv if a != "--forzar"]
 from pathlib import Path
 sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
 from generar_modelo import TABLAS, CHECKS_TABLA, UNICOS, INDICES, AUTONUMERICAS

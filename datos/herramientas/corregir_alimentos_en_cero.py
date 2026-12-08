@@ -88,6 +88,11 @@ def main():
     texto = ALIMENTOS.read_text(encoding="utf-8-sig")
     lineas = texto.splitlines(keepends=True)
     campos = next(csv.reader([lineas[0]]))
+    if "CategoriaIG" not in campos:
+        # ACT-07.3: Alimentos.csv ya está normalizado (sin columnas derivadas). Las correcciones ya están aplicadas y
+        # el SQL para Neon quedó en datos/bd/migracion/1_act06_2_corregir_ceros.sql.
+        print("Alimentos.csv ya está normalizado (ACT-07.3): no hay nada que aplicar. SQL: datos/bd/migracion/1_act06_2_corregir_ceros.sql")
+        return 0
 
     salida, cambiadas = [lineas[0]], []
     for ln in lineas[1:]:

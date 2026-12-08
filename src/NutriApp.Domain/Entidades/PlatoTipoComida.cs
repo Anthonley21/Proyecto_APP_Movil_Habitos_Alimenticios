@@ -2,7 +2,7 @@ namespace NutriApp.Domain.Entidades;
 
 /// <summary>
 /// En qué comidas del día es apto cada plato (varios a varios).
-/// Tabla: "PlatoTipoComida" (ACT-03).
+/// Tabla: "PlatosTiposComida" (ACT-03; ACT-07.3: en plural).
 /// </summary>
 public class PlatoTipoComida
 {

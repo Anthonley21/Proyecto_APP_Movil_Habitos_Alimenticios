@@ -259,6 +259,10 @@ public class AlimentosApiTests(FabricaApiConCatalogo api) : IClassFixture<Fabric
         Assert.Equal(458.2, json.GetProperty("porPorcion").GetProperty("kcal").GetDouble());
         Assert.NotEmpty(json.Lista("ingredientes"));
         Assert.Equal("02:30", json.Txt("tiempo"));
+        // ACT-07.3: los mismos datos, ya separados (tablas normalizadas)
+        Assert.Equal(150, json.GetProperty("tiempoMin").GetInt32());
+        Assert.Equal(["Ecuador"], json.Lista("origenes").Select(x => x.GetString()));
+        Assert.Equal(["Sopa"], json.Lista("categorias").Select(x => x.GetString()));
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/api/platos/999999")).StatusCode);
     }
 

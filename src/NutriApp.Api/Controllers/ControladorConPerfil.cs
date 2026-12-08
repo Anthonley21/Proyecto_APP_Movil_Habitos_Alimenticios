@@ -45,7 +45,7 @@ public abstract class ControladorConPerfil(NutriAppDbContext db, IProveedorCatal
                 detail: "Créalo con POST /api/perfil."));
 
         // Alérgenos del perfil (consulta simple: se ordena en C#, no en PostgreSQL)
-        var alergenoIds = await Db.PerfilAlergeno.AsNoTracking()
+        var alergenoIds = await Db.PerfilesAlergenos.AsNoTracking()
             .Where(x => x.PerfilId == perfil.Id).Select(x => x.AlergenoId).ToListAsync(ct);
 
         var catalogo = await Proveedor.ObtenerAsync(ct);

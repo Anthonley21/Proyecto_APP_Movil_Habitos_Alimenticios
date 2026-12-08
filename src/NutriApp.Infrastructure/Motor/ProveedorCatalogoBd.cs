@@ -29,16 +29,22 @@ public sealed class ProveedorCatalogoBd(IServiceScopeFactory fabrica) : IProveed
 
             var alimentos = await db.Alimentos.AsNoTracking().ToListAsync(ct);
             var porciones = await db.Porciones.AsNoTracking().ToListAsync(ct);
-            var alimentoAlergenos = await db.AlimentoAlergeno.AsNoTracking().ToListAsync(ct);
-            var alimentoComidas = await db.AlimentoTipoComida.AsNoTracking().ToListAsync(ct);
+            var alimentoAlergenos = await db.AlimentosAlergenos.AsNoTracking().ToListAsync(ct);
+            var alimentoComidas = await db.AlimentosTiposComida.AsNoTracking().ToListAsync(ct);
             var platos = await db.Platos.AsNoTracking().ToListAsync(ct);
             var ingredientes = await db.PlatoIngredientes.AsNoTracking().ToListAsync(ct);
-            var platoComidas = await db.PlatoTipoComida.AsNoTracking().ToListAsync(ct);
+            var platoComidas = await db.PlatosTiposComida.AsNoTracking().ToListAsync(ct);
             var alergenos = await db.Alergenos.AsNoTracking().ToListAsync(ct);
             var grupos = await db.GruposAlimento.AsNoTracking().ToListAsync(ct);   // ACT-11: nombres de los grupos
+            // ACT-07.3: orígenes y tipos de plato (tablas normalizadas)
+            var platoOrigenes = await db.PlatosOrigenes.AsNoTracking().ToListAsync(ct);
+            var origenes = await db.Origenes.AsNoTracking().ToListAsync(ct);
+            var platoCategorias = await db.PlatosCategorias.AsNoTracking().ToListAsync(ct);
+            var categorias = await db.CategoriasPlato.AsNoTracking().ToListAsync(ct);
 
             _catalogo = CatalogoMotor.Construir(alimentos, porciones, alimentoAlergenos, alimentoComidas,
-                platos, ingredientes, platoComidas, alergenos, grupos: grupos);
+                platos, ingredientes, platoComidas, alergenos, grupos: grupos,
+                platoOrigenes: platoOrigenes, origenes: origenes, platoCategorias: platoCategorias, categorias: categorias);
             return _catalogo;
         }
         finally

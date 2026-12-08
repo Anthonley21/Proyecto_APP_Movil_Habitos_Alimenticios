@@ -2,7 +2,7 @@ namespace NutriApp.Domain.Entidades;
 
 /// <summary>
 /// Pesos registrados en el tiempo (gráfico de progreso).
-/// Tabla: "HistorialPeso" (ACT-03).
+/// Tabla: "HistorialesPeso" (ACT-03; ACT-07.3: en plural).
 /// </summary>
 public class HistorialPeso
 {

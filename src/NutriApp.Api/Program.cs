@@ -60,7 +60,7 @@ app.MapGet("/api/salud/bd", async (NutriAppDbContext db) => Results.Ok(new
     aptosMotor = await db.Alimentos.CountAsync(a => a.AptoMotor),
     platos = await db.Platos.CountAsync(),
     porciones = await db.Porciones.CountAsync(),
-    alergenosAsignados = await db.AlimentoAlergeno.CountAsync(),
+    alergenosAsignados = await db.AlimentosAlergenos.CountAsync(),
 })).AllowAnonymous();
 
 app.Run();

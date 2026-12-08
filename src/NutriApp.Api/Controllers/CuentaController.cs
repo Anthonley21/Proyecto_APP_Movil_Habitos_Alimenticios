@@ -49,7 +49,7 @@ public sealed class CuentaController(
         var perfil = await db.PerfilesUsuario.FirstOrDefaultAsync(p => p.UsuarioId == usuario.Id);
         List<PesoRespuesta> historial = perfil is null
             ? []
-            : await db.HistorialPeso.Where(h => h.PerfilId == perfil.Id)
+            : await db.HistorialesPeso.Where(h => h.PerfilId == perfil.Id)
                 .OrderBy(h => h.Fecha)
                 .Select(h => new PesoRespuesta(h.Fecha, h.PesoKg))
                 .ToListAsync();

@@ -2,7 +2,7 @@ namespace NutriApp.Domain.Entidades;
 
 /// <summary>
 /// Alérgenos que el usuario debe evitar (varios a varios).
-/// Tabla: "PerfilAlergeno" (ACT-03).
+/// Tabla: "PerfilesAlergenos" (ACT-03; ACT-07.3: en plural).
 /// </summary>
 public class PerfilAlergeno
 {

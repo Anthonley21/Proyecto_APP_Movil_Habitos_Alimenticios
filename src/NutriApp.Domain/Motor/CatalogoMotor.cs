@@ -49,10 +49,26 @@ public sealed record PlatoMotor(
 
 /// <summary>
 /// ACT-12 · Datos de un plato para mostrarlo (no los usa el motor): origen, tiempo, dificultad, enlaces e ingredientes.
+/// ACT-07.3 · PaisOrigen y Tiempo se arman desde las tablas normalizadas ("Italia/Ecuador (adaptación)", "02:30"),
+/// así la API sigue mostrando lo mismo; además van los orígenes, los tipos y los minutos por separado.
 /// </summary>
 public sealed record DatosPlato(
     string? PaisOrigen, string? Tiempo, string? Dificultad, string? Url, string? ImagenUrl,
-    IReadOnlyList<string> Ingredientes);
+    IReadOnlyList<string> Ingredientes,
+    int? TiempoMin = null, IReadOnlyList<string>? Origenes = null, IReadOnlyList<string>? Categorias = null,
+    string? Subtipo = null)
+{
+    /// <summary>"Italia/Ecuador (adaptación)"; sin orígenes: "Desconocido" (+ nota), como en la fuente.</summary>
+    public static string TextoOrigen(IReadOnlyList<string> origenes, string? nota)
+    {
+        var principal = origenes.Count == 0 ? "Desconocido" : string.Join("/", origenes);
+        return nota is null ? principal : $"{principal} ({nota})";
+    }
+
+    /// <summary>150 → "02:30"</summary>
+    public static string? TextoTiempo(int? minutos) =>
+        minutos is int m ? $"{m / 60:00}:{m % 60:00}" : null;
+}
 
 /// <summary>
 /// ACT-10 · Catálogo en memoria para el motor (997 alimentos y 471 platos: cabe holgado en memoria).
@@ -67,6 +83,9 @@ public sealed class CatalogoMotor
 
     /// <summary>Código → nombre del grupo de alimentos (CAR → "Carnes y embutidos").</summary>
     public IReadOnlyDictionary<string, string> NombresGrupos { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>ACT-07.3 · Nombre del origen que hace "ecuatoriano" a un plato.</summary>
+    public const string OrigenEcuador = "Ecuador";
 
     /// <summary>Grupo de un plato sin ingredientes con gramos conocidos.</summary>
     public const string GrupoOtros = "OTR";
@@ -95,7 +114,11 @@ public sealed class CatalogoMotor
         IEnumerable<PlatoTipoComida> platoComidas,
         IEnumerable<Alergeno> alergenos,
         ParametrosFiltro? parametros = null,
-        IEnumerable<GrupoAlimento>? grupos = null)
+        IEnumerable<GrupoAlimento>? grupos = null,
+        IEnumerable<PlatoOrigen>? platoOrigenes = null,
+        IEnumerable<Origen>? origenes = null,
+        IEnumerable<PlatoCategoria>? platoCategorias = null,
+        IEnumerable<CategoriaPlato>? categorias = null)
     {
         var p = parametros ?? ParametrosFiltro.Predeterminados;
 
@@ -109,6 +132,14 @@ public sealed class CatalogoMotor
         var comidasPlato = platoComidas.GroupBy(x => x.PlatoId)
             .ToDictionary(g => g.Key, g => (IReadOnlySet<int>)g.Select(x => x.TipoComidaId).ToHashSet());
         IReadOnlySet<int> vacio = new HashSet<int>();
+
+        // ACT-07.3: orígenes y tipos de cada plato (tablas varios a varios), en el orden de la fuente
+        var nombreOrigen = (origenes ?? []).ToDictionary(o => o.Id, o => o.Nombre);
+        var origenesPlato = (platoOrigenes ?? []).GroupBy(x => x.PlatoId).ToDictionary(g => g.Key,
+            g => (IReadOnlyList<string>)g.OrderBy(x => x.Orden).Select(x => nombreOrigen.GetValueOrDefault(x.OrigenId, "?")).ToList());
+        var nombreCategoria = (categorias ?? []).ToDictionary(c => c.Id, c => c.Nombre);
+        var categoriasPlato = (platoCategorias ?? []).GroupBy(x => x.PlatoId).ToDictionary(g => g.Key,
+            g => (IReadOnlyList<string>)g.OrderBy(x => x.Orden).Select(x => nombreCategoria.GetValueOrDefault(x.CategoriaId, "?")).ToList());
 
         var alimentosLista = alimentos.ToList();
         var porId = alimentosLista.ToDictionary(a => a.Id);
@@ -140,7 +171,8 @@ public sealed class CatalogoMotor
             listaAlimentos.Add(new AlimentoMotor(
                 a.Id, a.Nombre, a.GrupoCodigo, a.UnidadBase,
                 (double)a.KcalPor100g, (double)a.ProteinaG, (double)a.CarbohidratosG, (double)a.GrasaG,
-                (double?)a.AzucaresG, (double?)a.SodioMg, a.IndiceGlucemico, a.CategoriaIG,
+                (double?)a.AzucaresG, (double?)a.SodioMg, a.IndiceGlucemico,
+                Glucemia.CategoriaIG(Glucemia.CarbDisponible(a.CarbohidratosG, a.FibraG), a.IndiceGlucemico),   // ACT-07.3
                 a.EsProductoDeMarca, apto,
                 por.Descripcion, (double)por.Gramos,
                 ale, comidasAlim.GetValueOrDefault(a.Id, vacio),
@@ -179,13 +211,19 @@ public sealed class CatalogoMotor
                 foreach (var regla in p.PalabrasAlergenos)
                     if (regla.DetectaEnTexto(t)) ale.Add(regla.AlergenoId);
 
+            // ACT-07.3: ecuatoriano = Ecuador está entre sus orígenes (antes columna EsEcuatoriana)
+            var oris = origenesPlato.GetValueOrDefault(pl.Id, []);
+            bool ecuatoriana = oris.Contains(OrigenEcuador, StringComparer.OrdinalIgnoreCase);
+
             listaPlatos.Add(new PlatoMotor(
-                pl.Id, pl.Nombre, pl.EsEcuatoriana, pl.Clasificacion, pl.CalidadNutricional, pl.Revisar,
+                pl.Id, pl.Nombre, ecuatoriana, pl.Clasificacion, pl.CalidadNutricional, pl.Revisar,
                 pl.PorcionG, (double?)pl.KcalPorcion, (double?)pl.ProteinaGPorcion, (double?)pl.CarbohidratosGPorcion,
                 (double?)pl.GrasaGPorcion, (double?)pl.AzucaresGPorcion, (double?)pl.SodioMgPorcion, pl.IndiceGlucemico,
                 ale, comidasPlato.GetValueOrDefault(pl.Id, vacio), grupoPrincipal,
-                new DatosPlato(pl.PaisOrigen, pl.Tiempo, pl.Dificultad, pl.Url, pl.ImagenUrl,
-                    porPlato.GetValueOrDefault(pl.Id, []).OrderBy(i => i.Orden).Select(i => i.Texto).ToList())));
+                new DatosPlato(DatosPlato.TextoOrigen(oris, pl.NotaOrigen), DatosPlato.TextoTiempo(pl.TiempoMin),
+                    pl.Dificultad, pl.Url, pl.ImagenUrl,
+                    porPlato.GetValueOrDefault(pl.Id, []).OrderBy(i => i.Orden).Select(i => i.Texto).ToList(),
+                    pl.TiempoMin, oris, categoriasPlato.GetValueOrDefault(pl.Id, []), pl.Subtipo)));
         }
 
         return new CatalogoMotor
