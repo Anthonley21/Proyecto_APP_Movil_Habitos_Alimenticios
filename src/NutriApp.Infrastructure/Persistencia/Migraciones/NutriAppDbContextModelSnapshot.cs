@@ -260,19 +260,8 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<decimal>("CarbDisponibleG")
-                        .HasColumnType("numeric(7,2)");
-
                     b.Property<decimal>("CarbohidratosG")
                         .HasColumnType("numeric(7,2)");
-
-                    b.Property<decimal?>("CargaGlucemica100g")
-                        .HasColumnType("numeric(6,1)");
-
-                    b.Property<string>("CategoriaIG")
-                        .IsRequired()
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
@@ -291,10 +280,8 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<decimal?>("FolatosUg")
                         .HasColumnType("numeric(8,2)");
 
-                    b.Property<string>("Fuente")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
+                    b.Property<int?>("FuenteId")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("GrasaG")
                         .HasColumnType("numeric(7,2)");
@@ -362,10 +349,16 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("Codigo")
                         .IsUnique();
 
+                    b.HasIndex("FuenteId");
+
                     b.HasIndex("GrupoCodigo");
 
                     b.ToTable("Alimentos", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Alimentos_CalidadAzucar", "\"CalidadAzucar\" IN ('alta','media','estimada','sin dato')");
+
+                            t.HasCheckConstraint("CK_Alimentos_CalidadIG", "\"CalidadIG\" IN ('alta','media','baja','no aplica','sin dato')");
+
                             t.HasCheckConstraint("CK_Alimentos_CarbohidratosG", "\"CarbohidratosG\" >= 0");
 
                             t.HasCheckConstraint("CK_Alimentos_GrasaG", "\"GrasaG\" >= 0");
@@ -390,7 +383,7 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("AlergenoId");
 
-                    b.ToTable("AlimentoAlergeno", (string)null);
+                    b.ToTable("AlimentosAlergenos", (string)null);
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.AlimentoTipoComida", b =>
@@ -405,7 +398,276 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("TipoComidaId");
 
-                    b.ToTable("AlimentoTipoComida", (string)null);
+                    b.ToTable("AlimentosTiposComida", (string)null);
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.CalibracionEnergia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Adherencia")
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<decimal?>("CambioPredichoKg")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("CambioPredichoSinCalibrarKg")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("CambioRealKg")
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateOnly>("Desde")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Explicacion")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<decimal>("Factor")
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<decimal>("FactorAnterior")
+                        .HasColumnType("numeric(4,3)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("GastoEstimadoKcal")
+                        .HasColumnType("numeric(6,1)");
+
+                    b.Property<decimal?>("GastoRealKcal")
+                        .HasColumnType("numeric(6,1)");
+
+                    b.Property<decimal?>("KcalConsumidasPromedio")
+                        .HasColumnType("numeric(6,1)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PesosUsados")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerfilId", "Fecha")
+                        .IsUnique();
+
+                    b.ToTable("CalibracionesEnergia", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_Adherencia", "\"Adherencia\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_CambioFactor", "\"Motivo\" IN ('ajustado','bajada_rapida') OR \"Factor\" = \"FactorAnterior\"");
+
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_Factor", "\"Factor\" BETWEEN 0.5 AND 1.5 AND \"FactorAnterior\" BETWEEN 0.5 AND 1.5");
+
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_Motivo", "\"Motivo\" IN ('ajustado','sin_cambio','en_limite','poca_adherencia','bajada_rapida')");
+
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_PesosUsados", "\"PesosUsados\" >= 2");
+
+                            t.HasCheckConstraint("CK_CalibracionesEnergia_Ventana", "\"Desde\" < \"Fecha\"");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.CategoriaPlato", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("CategoriasPlato", (string)null);
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.CondicionSalud", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Clave")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Clave")
+                        .IsUnique();
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("CondicionesSalud", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CondicionesSalud_Clave", "\"Clave\" ~ '^[a-z_]+$'");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Clave = "hipoglucemia",
+                            Descripcion = "Azúcar en la sangre por debajo de lo normal. Se registra; el menú no cambia.",
+                            Nombre = "Hipoglucemia"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Clave = "hipotension",
+                            Descripcion = "Presión arterial baja. Se registra; el menú no cambia.",
+                            Nombre = "Hipotensión"
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.FotoAgua", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AltoPx")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("AnalizadaEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<int>("AnchoPx")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClaveArchivo")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal?>("Confianza")
+                        .HasColumnType("numeric(3,2)");
+
+                    b.Property<bool?>("EsAgua")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("FechaTomaExif")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<long>("HashPerceptual")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("HashSha256")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("MarcaDispositivo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ModeloAnalisis")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ModeloDispositivo")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("NivelLlenadoPct")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RecibidaEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<int>("RegistroAguaId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TamanoBytes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TipoRecipienteId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("VolumenEstimadoMl")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegistroAguaId")
+                        .IsUnique();
+
+                    b.HasIndex("TipoRecipienteId");
+
+                    b.HasIndex("PerfilId", "FechaTomaExif")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FotosAgua_Perfil_FechaExif");
+
+                    b.HasIndex("PerfilId", "HashSha256")
+                        .IsUnique()
+                        .HasDatabaseName("UX_FotosAgua_Perfil_Hash");
+
+                    b.HasIndex("RegistroAguaId", "PerfilId")
+                        .IsUnique();
+
+                    b.ToTable("FotosAgua", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FotosAgua_Confianza", "\"Confianza\" IS NULL OR \"Confianza\" BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("CK_FotosAgua_Dimensiones", "\"AnchoPx\" > 0 AND \"AltoPx\" > 0 AND \"TamanoBytes\" > 0");
+
+                            t.HasCheckConstraint("CK_FotosAgua_HashSha256", "octet_length(\"HashSha256\") = 32");
+
+                            t.HasCheckConstraint("CK_FotosAgua_NivelLlenadoPct", "\"NivelLlenadoPct\" IS NULL OR \"NivelLlenadoPct\" BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("CK_FotosAgua_VolumenEstimadoMl", "\"VolumenEstimadoMl\" IS NULL OR \"VolumenEstimadoMl\" BETWEEN 0 AND 2000");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.Fuente", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("FuentesDatos", (string)null);
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.GrupoAlimento", b =>
@@ -446,10 +708,28 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.HasIndex("PerfilId", "Fecha")
                         .IsUnique();
 
-                    b.ToTable("HistorialPeso", null, t =>
+                    b.ToTable("HistorialesPeso", null, t =>
                         {
                             t.HasCheckConstraint("CK_HistorialPeso_PesoKg", "\"PesoKg\" BETWEEN 25 AND 300");
                         });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.Origen", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("Origenes", (string)null);
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.PerfilAlergeno", b =>
@@ -464,7 +744,32 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("AlergenoId");
 
-                    b.ToTable("PerfilAlergeno", (string)null);
+                    b.ToTable("PerfilesAlergenos", (string)null);
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PerfilCondicion", b =>
+                {
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CondicionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IndicacionMedica")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly>("RegistradaEn")
+                        .HasColumnType("date");
+
+                    b.HasKey("PerfilId", "CondicionId");
+
+                    b.HasIndex("CondicionId");
+
+                    b.ToTable("PerfilesCondiciones", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PerfilesCondiciones_IndicacionMedica", "\"IndicacionMedica\" IS NULL OR length(btrim(\"IndicacionMedica\")) > 0");
+                        });
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.PerfilUsuario", b =>
@@ -489,6 +794,14 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.Property<decimal>("FactorActividad")
                         .HasColumnType("numeric(4,3)");
+
+                    b.Property<decimal>("FactorCalibracion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(4,3)")
+                        .HasDefaultValue(1m);
+
+                    b.Property<int?>("MetaAguaMl")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Objetivo")
                         .IsRequired()
@@ -526,6 +839,10 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                             t.HasCheckConstraint("CK_PerfilesUsuario_FactorActividad", "\"FactorActividad\" BETWEEN 1.2 AND 1.9");
 
+                            t.HasCheckConstraint("CK_PerfilesUsuario_FactorCalibracion", "\"FactorCalibracion\" BETWEEN 0.5 AND 1.5");
+
+                            t.HasCheckConstraint("CK_PerfilesUsuario_MetaAguaMl", "\"MetaAguaMl\" IS NULL OR \"MetaAguaMl\" BETWEEN 500 AND 5000");
+
                             t.HasCheckConstraint("CK_PerfilesUsuario_Objetivo", "\"Objetivo\" IN ('bajar','mantener','subir')");
 
                             t.HasCheckConstraint("CK_PerfilesUsuario_PesoKg", "\"PesoKg\" BETWEEN 25 AND 300");
@@ -553,10 +870,6 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<decimal?>("CargaGlucemicaPorcion")
                         .HasColumnType("numeric(6,1)");
 
-                    b.Property<string>("Categoria")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("Clasificacion")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -568,9 +881,6 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<string>("Dificultad")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
-
-                    b.Property<bool>("EsEcuatoriana")
-                        .HasColumnType("boolean");
 
                     b.Property<decimal?>("FibraGPorcion")
                         .HasColumnType("numeric(7,1)");
@@ -584,9 +894,6 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<int?>("IndiceGlucemico")
                         .HasColumnType("integer");
 
-                    b.Property<string>("IngredientesSinEquivalente")
-                        .HasColumnType("text");
-
                     b.Property<decimal?>("KcalPorcion")
                         .HasColumnType("numeric(7,1)");
 
@@ -595,9 +902,9 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<string>("PaisOrigen")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                    b.Property<string>("NotaOrigen")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.Property<int?>("PorcionG")
                         .HasColumnType("integer");
@@ -614,16 +921,49 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<decimal?>("SodioMgPorcion")
                         .HasColumnType("numeric(8,1)");
 
-                    b.Property<string>("Tiempo")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                    b.Property<string>("Subtipo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int?>("TiempoMin")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Url")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Platos", (string)null);
+                    b.ToTable("Platos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Platos_CalidadNutricional", "\"CalidadNutricional\" IN ('confiable','aceptable','baja')");
+
+                            t.HasCheckConstraint("CK_Platos_Clasificacion", "\"Clasificacion\" IN ('preparable en Ecuador','preparable con sustituto','excluida (ingredientes no disponibles)')");
+
+                            t.HasCheckConstraint("CK_Platos_Dificultad", "\"Dificultad\" IS NULL OR \"Dificultad\" IN ('Fácil','Media','Difícil')");
+
+                            t.HasCheckConstraint("CK_Platos_TiempoMin", "\"TiempoMin\" IS NULL OR \"TiempoMin\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoCategoria", b =>
+                {
+                    b.Property<int>("PlatoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CategoriaId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PlatoId", "CategoriaId");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.ToTable("PlatosCategorias", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatosCategorias_Orden", "\"Orden\" >= 1");
+                        });
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoIngrediente", b =>
@@ -658,7 +998,31 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("PlatoId");
 
-                    b.ToTable("PlatoIngredientes", (string)null);
+                    b.ToTable("PlatoIngredientes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatoIngredientes_Estado", "\"Estado\" IN ('ok','condimento','sin cantidad','agua','cantidad asumida (1 cucharada)','adorno (sin cantidad)','disponible sin dato nutricional','sin equivalente','unidad sin peso conocido','convertido de cocido a seco')");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoOrigen", b =>
+                {
+                    b.Property<int>("PlatoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrigenId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PlatoId", "OrigenId");
+
+                    b.HasIndex("OrigenId");
+
+                    b.ToTable("PlatosOrigenes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlatosOrigenes_Orden", "\"Orden\" >= 1");
+                        });
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoTipoComida", b =>
@@ -673,7 +1037,7 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
                     b.HasIndex("TipoComidaId");
 
-                    b.ToTable("PlatoTipoComida", (string)null);
+                    b.ToTable("PlatosTiposComida", (string)null);
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.Porcion", b =>
@@ -775,6 +1139,105 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.RecordatorioAgua", b =>
+                {
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<TimeOnly>("HoraAlmuerzo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(12, 30, 0));
+
+                    b.Property<TimeOnly>("HoraCena")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(19, 0, 0));
+
+                    b.Property<TimeOnly>("HoraDesayuno")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("time")
+                        .HasDefaultValue(new TimeOnly(7, 0, 0));
+
+                    b.Property<TimeOnly>("HoraFin")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("HoraInicio")
+                        .HasColumnType("time");
+
+                    b.Property<int>("IntervaloMin")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PerfilId");
+
+                    b.ToTable("RecordatoriosAgua", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecordatoriosAgua_Horas", "\"HoraFin\" > \"HoraInicio\"");
+
+                            t.HasCheckConstraint("CK_RecordatoriosAgua_HorasComida", "\"HoraDesayuno\" < \"HoraAlmuerzo\" AND \"HoraAlmuerzo\" < \"HoraCena\"");
+
+                            t.HasCheckConstraint("CK_RecordatoriosAgua_IntervaloMin", "\"IntervaloMin\" BETWEEN 30 AND 240");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroAgua", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("CantidadMl")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.Property<DateOnly>("Fecha")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("FechaHoraConsumo")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("PerfilId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "PerfilId")
+                        .HasName("AK_RegistrosAgua_Id_PerfilId");
+
+                    b.HasIndex("PerfilId", "Fecha");
+
+                    b.ToTable("RegistrosAgua", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RegistrosAgua_CantidadMl", "\"CantidadMl\" IS NULL OR \"CantidadMl\" BETWEEN 1 AND 2000");
+
+                            t.HasCheckConstraint("CK_RegistrosAgua_ConfirmadoConCantidad", "\"Estado\" <> 'confirmado' OR \"CantidadMl\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_RegistrosAgua_Estado", "\"Estado\" IN ('por_confirmar','confirmado','rechazado')");
+
+                            t.HasCheckConstraint("CK_RegistrosAgua_Origen", "\"Origen\" IN ('foto','manual')");
+                        });
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroComida", b =>
                 {
                     b.Property<int>("Id")
@@ -866,6 +1329,56 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.TipoRecipiente", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("VolumenTipicoMl")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("TiposRecipiente", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TiposRecipiente_VolumenTipicoMl", "\"VolumenTipicoMl\" BETWEEN 50 AND 2000");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Nombre = "Vaso",
+                            VolumenTipicoMl = 250
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Nombre = "Taza",
+                            VolumenTipicoMl = 240
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Nombre = "Botella pequeña",
+                            VolumenTipicoMl = 500
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Nombre = "Tomatodo",
+                            VolumenTipicoMl = 750
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -919,6 +1432,11 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.Alimento", b =>
                 {
+                    b.HasOne("NutriApp.Domain.Entidades.Fuente", null)
+                        .WithMany()
+                        .HasForeignKey("FuenteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("NutriApp.Domain.Entidades.GrupoAlimento", "Grupo")
                         .WithMany()
                         .HasForeignKey("GrupoCodigo")
@@ -966,6 +1484,36 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("TipoComida");
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.CalibracionEnergia", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.FotoAgua", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.TipoRecipiente", "TipoRecipiente")
+                        .WithMany()
+                        .HasForeignKey("TipoRecipienteId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("NutriApp.Domain.Entidades.RegistroAgua", "Registro")
+                        .WithOne("Foto")
+                        .HasForeignKey("NutriApp.Domain.Entidades.FotoAgua", "RegistroAguaId", "PerfilId")
+                        .HasPrincipalKey("NutriApp.Domain.Entidades.RegistroAgua", "Id", "PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Registro");
+
+                    b.Navigation("TipoRecipiente");
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.HistorialPeso", b =>
                 {
                     b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
@@ -996,6 +1544,25 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Perfil");
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PerfilCondicion", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.CondicionSalud", "Condicion")
+                        .WithMany()
+                        .HasForeignKey("CondicionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Condicion");
+
+                    b.Navigation("Perfil");
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.PerfilUsuario", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
@@ -1003,6 +1570,25 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .HasForeignKey("NutriApp.Domain.Entidades.PerfilUsuario", "UsuarioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoCategoria", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.CategoriaPlato", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NutriApp.Domain.Entidades.Plato", "Plato")
+                        .WithMany()
+                        .HasForeignKey("PlatoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Plato");
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoIngrediente", b =>
@@ -1019,6 +1605,25 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .IsRequired();
 
                     b.Navigation("Alimento");
+
+                    b.Navigation("Plato");
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.PlatoOrigen", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.Origen", "Origen")
+                        .WithMany()
+                        .HasForeignKey("OrigenId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NutriApp.Domain.Entidades.Plato", "Plato")
+                        .WithMany()
+                        .HasForeignKey("PlatoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Origen");
 
                     b.Navigation("Plato");
                 });
@@ -1086,6 +1691,28 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("TipoComida");
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.RecordatorioAgua", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
+                        .WithOne()
+                        .HasForeignKey("NutriApp.Domain.Entidades.RecordatorioAgua", "PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroAgua", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
+                        .WithMany()
+                        .HasForeignKey("PerfilId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroComida", b =>
                 {
                     b.HasOne("NutriApp.Domain.Entidades.Alimento", "Alimento")
@@ -1124,6 +1751,11 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Recomendacion");
 
                     b.Navigation("TipoComida");
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroAgua", b =>
+                {
+                    b.Navigation("Foto");
                 });
 #pragma warning restore 612, 618
         }
