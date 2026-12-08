@@ -36,6 +36,17 @@ public class ProteccionTests(FabricaApi api) : IClassFixture<FabricaApi>
         { "GET", "/api/progreso/dia" },
         // ACT-09.2
         { "GET", "/api/condiciones" },
+        // ACT-12 - 08.1
+        { "GET", "/api/agua" },
+        { "POST", "/api/agua" },
+        { "DELETE", "/api/agua/1" },
+        { "PUT", "/api/agua/meta" },
+        { "GET", "/api/agua/recordatorios" },
+        { "PUT", "/api/agua/recordatorios" },
+        { "GET", "/api/peso" },
+        { "POST", "/api/peso" },
+        { "DELETE", "/api/peso/2026-12-01" },
+        { "GET", "/api/peso/prediccion" },
     };
 
     [Theory, MemberData(nameof(EndpointsProtegidos))]

@@ -18,6 +18,7 @@ public class ModeloDatosTests
         "TiposRecipiente", "RegistrosAgua", "FotosAgua", "RecordatoriosAgua",   // ACT-07.2
         "CondicionesSalud", "PerfilesCondiciones",                               // ACT-09.2
         "FuentesDatos", "CategoriasPlato", "PlatosCategorias", "Origenes", "PlatosOrigenes",   // ACT-07.3
+        "CalibracionesEnergia",                                                                // ACT-12 - 08.1
     ];
 
     private static NutriAppDbContext CrearContexto() =>
@@ -26,34 +27,34 @@ public class ModeloDatosTests
             .Options);
 
     [Fact]
-    public void Tiene_las_26_tablas_propias_del_modelo()   // ACT-07.2: + 4 del agua; ACT-09.2: + 2 de condiciones; ACT-07.3: + 5 de la normalización
+    public void Tiene_las_27_tablas_propias_del_modelo()   // ACT-07.2: + 4 del agua; ACT-09.2: + 2 de condiciones; ACT-07.3: + 5 de la normalización; ACT-12 - 08.1: + 1 (calibraciones)
     {
         using var db = CrearContexto();
         var tablas = db.Model.GetEntityTypes().Select(e => e.GetTableName()).ToHashSet();
         foreach (var t in TablasPropias)
             Assert.Contains(t, tablas);
-        Assert.Equal(26, TablasPropias.Length);
+        Assert.Equal(27, TablasPropias.Length);
     }
 
     [Fact]
-    public void Tiene_las_34_claves_foraneas_del_modelo()   // ACT-07.2: + 4 (agua); ACT-09.2: + 2 (condiciones); ACT-07.3: + 5 (fuente, tipos y orígenes de plato)
+    public void Tiene_las_35_claves_foraneas_del_modelo()   // ACT-07.2: + 4 (agua); ACT-09.2: + 2 (condiciones); ACT-07.3: + 5 (fuente, tipos y orígenes de plato); ACT-12 - 08.1: + 1
     {
         using var db = CrearContexto();
         var fks = db.Model.GetEntityTypes()
             .Where(e => TablasPropias.Contains(e.GetTableName()))
             .SelectMany(e => e.GetForeignKeys())
             .Count();
-        Assert.Equal(34, fks);
+        Assert.Equal(35, fks);
     }
 
     [Fact]
-    public void Tiene_las_42_restricciones_CHECK_del_modelo()   // ACT-09.1: + Edad; ACT-07.2: + 13 del agua; ACT-09.2: + 2; ACT-07.3: + 9 (listas cerradas y orden)
+    public void Tiene_las_50_restricciones_CHECK_del_modelo()   // ACT-09.1: + Edad; ACT-07.2: + 13 del agua; ACT-09.2: + 2; ACT-07.3: + 9 (listas cerradas y orden); ACT-12 - 08.1: + 8
     {
         using var db = CrearContexto();
         // Las restricciones CHECK solo se guardan en el modelo de diseño (el de las migraciones)
         var modelo = db.GetService<IDesignTimeModel>().Model;
         var checks = modelo.GetEntityTypes().SelectMany(e => e.GetCheckConstraints()).Count();
-        Assert.Equal(42, checks);
+        Assert.Equal(50, checks);
     }
 
     [Fact]

@@ -47,4 +47,10 @@ public class PerfilUsuario
     /// Vacía = se usa la meta general (parametros_motor.json, sección "hidratacion").
     /// </summary>
     public int? MetaAguaMl { get; set; }
+
+    /// <summary>
+    /// ACT-12 - 08.1 · Factor de calibración vigente del gasto (gasto real ÷ gasto calculado), 0,85 a 1,15.
+    /// 1 = sin ajustes. Es el último de CalibracionesEnergia (como PesoKg es el último de HistorialesPeso).
+    /// </summary>
+    public decimal FactorCalibracion { get; set; } = 1m;
 }

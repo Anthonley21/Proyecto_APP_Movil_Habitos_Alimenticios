@@ -83,8 +83,19 @@ public sealed class CuentaController(
         var recordatorio = perfil is null
             ? null
             : await db.RecordatoriosAgua.Where(r => r.PerfilId == perfil.Id)
-                .Select(r => new RecordatorioAguaDatos(r.Activo, r.HoraInicio, r.HoraFin, r.IntervaloMin))
+                .Select(r => new RecordatorioAguaDatos(r.Activo, r.HoraInicio, r.HoraFin, r.IntervaloMin,
+                    r.HoraDesayuno, r.HoraAlmuerzo, r.HoraCena))
                 .FirstOrDefaultAsync();
+
+        // ACT-12 - 08.1: ajustes de la meta con el peso real (se ordena ANTES de proyectar)
+        List<CalibracionDatos> calibraciones = perfil is null
+            ? []
+            : await db.CalibracionesEnergia.Where(c => c.PerfilId == perfil.Id)
+                .OrderBy(c => c.Fecha)
+                .Select(c => new CalibracionDatos(c.Fecha, c.Desde, c.PesosUsados, c.Adherencia, c.KcalConsumidasPromedio,
+                    c.GastoEstimadoKcal, c.GastoRealKcal, c.CambioRealKg, c.CambioPredichoKg, c.CambioPredichoSinCalibrarKg,
+                    c.FactorAnterior, c.Factor, c.Motivo, c.Explicacion, c.CreadoEn))
+                .ToListAsync();
 
         return Ok(new MisDatosRespuesta(
             usuario.Email ?? string.Empty,
@@ -95,7 +106,9 @@ public sealed class CuentaController(
             recomendaciones,
             perfil?.MetaAguaMl,
             agua,
-            recordatorio));
+            recordatorio,
+            perfil?.FactorCalibracion,
+            calibraciones));
     }
 
     /// <summary>
