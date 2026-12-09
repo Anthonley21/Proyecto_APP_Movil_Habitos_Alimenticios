@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-16 · Pantalla 12 del prototipo · Progreso: energía y nutrientes del día, agua, la semana y el peso -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.ProgresoPage"
+                   x:DataType="vm:ProgresoViewModel"
+                   Title="Progreso">
+
+    <vistas:PaginaBase.Resources>
+        <!-- Una barra con su título y su valor (macronutrientes, comidas y días de la semana) -->
+        <DataTemplate x:Key="PlantillaBarra" x:DataType="vm:BarraProgreso">
+            <VerticalStackLayout Spacing="3">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{Binding Titulo}" FontSize="14" />
+                    <Label Grid.Column="1" Text="{Binding Valor}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                </Grid>
+                <ProgressBar Progress="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="6">
+                    <ProgressBar.Triggers>
+                        <DataTrigger TargetType="ProgressBar" Binding="{Binding Pasado}" Value="True">
+                            <Setter Property="ProgressColor" Value="{StaticResource AvisoTexto}" />
+                        </DataTrigger>
+                    </ProgressBar.Triggers>
+                </ProgressBar>
+            </VerticalStackLayout>
+        </DataTemplate>
+    </vistas:PaginaBase.Resources>
+
+    <Grid>
+        <RefreshView Command="{Binding RefrescarComando}" IsRefreshing="{Binding Refrescando}" RefreshColor="{StaticResource Primary}">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+
+                    <Label Text="Tu progreso" Style="{StaticResource Titulo}" />
+                    <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+                    <Label Text="Primero completa tu perfil en la pestaña Perfil." Style="{StaticResource TextoAviso}" IsVisible="{Binding SinPerfil}" />
+
+                    <VerticalStackLayout Spacing="12" IsVisible="{Binding HayDatos}">
+
+                        <!-- Energía de hoy -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <HorizontalStackLayout Spacing="6">
+                                        <Label Text="{Binding KcalConsumidas}" FontSize="26" FontFamily="OpenSansSemibold" />
+                                        <Label Text="{Binding KcalObjetivo}" FontSize="15" VerticalOptions="End" Margin="0,0,0,4" />
+                                    </HorizontalStackLayout>
+                                    <Label Grid.Column="1" Text="{Binding Porcentaje}" FontSize="18" FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                                </Grid>
+                                <ProgressBar Progress="{Binding ProgresoKcal}" ProgressColor="{StaticResource Primary}" HeightRequest="10">
+                                    <ProgressBar.Triggers>
+                                        <DataTrigger TargetType="ProgressBar" Binding="{Binding Pasado}" Value="True">
+                                            <Setter Property="ProgressColor" Value="{StaticResource AvisoTexto}" />
+                                        </DataTrigger>
+                                    </ProgressBar.Triggers>
+                                </ProgressBar>
+                                <Label Text="{Binding Estado}" FontFamily="OpenSansSemibold" FontSize="14" TextColor="{StaticResource PrimarioOscuro}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Avisos}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Label Text="{Binding .}" Style="{StaticResource TextoAviso}" />
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <!-- Nutrientes del día -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Nutrientes de hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Macros}"
+                                                     BindableLayout.ItemTemplate="{StaticResource PlantillaBarra}" />
+                                <Label Text="{Binding Sodio}" Style="{StaticResource Ayuda}" FontSize="12" />
+                                <Label Text="{Binding Azucares}" Style="{StaticResource Ayuda}" FontSize="12" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Por comida -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Por comida" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Comidas}"
+                                                     BindableLayout.ItemTemplate="{StaticResource PlantillaBarra}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Agua -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Agua de hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                    <Label Grid.Column="1" Text="{Binding Agua}" FontSize="14" VerticalOptions="Center" />
+                                </Grid>
+                                <ProgressBar Progress="{Binding ProgresoAgua}" ProgressColor="#2B7BB9" HeightRequest="8" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Últimos 7 días -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Últimos 7 días" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Semana}"
+                                                     BindableLayout.ItemTemplate="{StaticResource PlantillaBarra}" />
+                                <Label Text="{Binding Cumplimiento}" FontFamily="OpenSansSemibold" FontSize="13" />
+                                <Label Text="{Binding Promedio}" Style="{StaticResource Ayuda}" FontSize="13" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Peso -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Tu peso" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                    <Label Grid.Column="1" Text="{Binding PesoActual}" FontSize="18" FontFamily="OpenSansSemibold" />
+                                </Grid>
+                                <Label Text="Para anotar tu peso de hoy: Registrar → Peso." Style="{StaticResource Ayuda}" FontSize="12" />
+                                <VerticalStackLayout Spacing="2" BindableLayout.ItemsSource="{Binding Pesos}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Label Text="{Binding .}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+
+        <ActivityIndicator IsRunning="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</vistas:PaginaBase>

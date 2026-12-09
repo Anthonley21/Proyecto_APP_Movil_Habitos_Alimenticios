@@ -9,7 +9,7 @@
                    Title="Hoy">
 
     <Grid>
-        <RefreshView Command="{Binding ReintentarComando}" IsRefreshing="{Binding Cargando, Mode=OneWay}" RefreshColor="{StaticResource Primary}">
+        <RefreshView Command="{Binding RefrescarComando}" IsRefreshing="{Binding Refrescando}" RefreshColor="{StaticResource Primary}">
             <ScrollView>
                 <VerticalStackLayout Padding="16,20,16,24" Spacing="12">
 
@@ -123,5 +123,8 @@
                 </VerticalStackLayout>
             </ScrollView>
         </RefreshView>
+
+        <ActivityIndicator IsRunning="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
     </Grid>
 </vistas:PaginaBase>
