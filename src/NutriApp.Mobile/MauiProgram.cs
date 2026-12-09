@@ -37,9 +37,13 @@ public static class MauiProgram
         servicios.AddTransient<LoginViewModel>();
         servicios.AddTransient<PerfilViewModel>();
         servicios.AddTransient<MiPerfilViewModel>();
+        servicios.AddTransient<MenuDiaViewModel>(sp => new MenuDiaViewModel(
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>()));
+        servicios.AddTransient<ComidaMenuViewModel>();
         servicios.AddTransient<RegistroPage>();
         servicios.AddTransient<LoginPage>();
         servicios.AddTransient<PerfilPage>();
+        servicios.AddTransient<ComidaMenuPage>();
 
 #if DEBUG
         builder.Logging.AddDebug();

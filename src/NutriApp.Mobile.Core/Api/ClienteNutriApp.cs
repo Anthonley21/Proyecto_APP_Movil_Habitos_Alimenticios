@@ -57,6 +57,17 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
     public Task<ResultadoApi<List<CondicionRespuesta>>> ObtenerCondicionesAsync(CancellationToken ct = default) =>
         EnviarAsync<List<CondicionRespuesta>>(HttpMethod.Get, "api/condiciones", null, true, ct);
 
+    // ---------------------------------------------------------------- Menú del día (ACT-15)
+
+    /// <summary>GET /api/recomendaciones/menu (sin fecha: hoy).</summary>
+    public Task<ResultadoApi<MenuRespuesta>> ObtenerMenuAsync(DateOnly? fecha = null, CancellationToken ct = default) =>
+        EnviarAsync<MenuRespuesta>(HttpMethod.Get,
+            "api/recomendaciones/menu" + (fecha is DateOnly f ? $"?fecha={f:yyyy-MM-dd}" : ""), null, true, ct);
+
+    /// <summary>Botón «Elegir»: guarda la alternativa y la registra como comida.</summary>
+    public Task<ResultadoApi<ElegirRespuesta>> ElegirAsync(ElegirSolicitud s, CancellationToken ct = default) =>
+        EnviarAsync<ElegirRespuesta>(HttpMethod.Post, "api/recomendaciones/elegir", s, true, ct);
+
     // ---------------------------------------------------------------- Envío común
 
     private async Task<ResultadoApi<T>> EnviarAsync<T>(HttpMethod metodo, string ruta, object? cuerpo, bool conToken,

@@ -56,6 +56,7 @@ public sealed class ParametrosFiltro
     public required int AlternativasMin { get; init; }              // 3
     public required int AlternativasMax { get; init; }              // 5
     public required double PenalizacionIgSinDato { get; init; }     // 0,05 de similitud, solo con diabetes
+    public int RotacionDias { get; init; } = 7;                     // ACT-15: lo elegido en los últimos 7 días baja de puesto
     public required double SimilitudMinima { get; init; }           // 0,85
     public required double GrupoPlatoProteinaMinima { get; init; }  // 10 % de la energía del plato
     public required IReadOnlySet<string> GrupoPlatoNoCuentanPorEnergia { get; init; }   // GRA: grasa de cocina
@@ -126,6 +127,7 @@ public sealed class ParametrosFiltro
             AlternativasMax = comidas.GetProperty("alternativas_por_comida").GetProperty("max").GetInt32(),
             PenalizacionIgSinDato = comidas.GetProperty("ranking").GetProperty("penalizacion_ig_sin_dato_diabetes").GetDouble(),
             SimilitudMinima = comidas.GetProperty("ranking").GetProperty("similitud_minima").GetDouble(),
+            RotacionDias = comidas.GetProperty("ranking").GetProperty("rotacion").GetProperty("dias").GetInt32(),
             GrupoPlatoProteinaMinima = comidas.GetProperty("ranking").GetProperty("grupo_plato_proteina_min_pct_energia").GetDouble(),
             GrupoPlatoNoCuentanPorEnergia = Conjunto(comidas.GetProperty("ranking").GetProperty("grupo_plato_no_cuentan_por_energia")),
 

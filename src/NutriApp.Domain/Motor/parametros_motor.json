@@ -53,7 +53,11 @@
       "similitud_minima": 0.85,
       "grupo_plato_proteina_min_pct_energia": 0.10,
       "grupo_plato_no_cuentan_por_energia": ["GRA", "SAL"],
-      "ig_no_aplica_carbohidratos_menos_de_g_100g": 5
+      "ig_no_aplica_carbohidratos_menos_de_g_100g": 5,
+      "rotacion": {
+        "nota": "ACT-15: lo que la persona eligió en los días anteriores (no el mismo día) baja de puesto para variar el menú: primero se arman las alternativas sin esas opciones y solo se usan si no se llega al mínimo de 3. Nunca se relaja una regla de salud ni de alérgenos",
+        "dias": 7
+      }
     },
     "combinaciones": {
       "nota": "ACT-11: en estas comidas un solo alimento casi nunca llega a la energía (una fruta tiene ~55 kcal y el desayuno pide 350 o más). Se arman combinaciones de una base y un acompañamiento de grupos distintos; cada parte cumple sola todas las reglas del filtro y la suma queda en ±10 % (o ±15 %) de la meta",
@@ -226,7 +230,8 @@
     "variedad": "Es la opción del grupo «{grupo}»: las alternativas de tu {comida} son de grupos distintos para que puedas variar.",
     "grupo_repetido": "Repite el grupo «{grupo}» porque no había opciones suficientes de otros grupos que cumplan tus reglas.",
     "poco_parecida": "Su mezcla de nutrientes se parece menos a la meta; se incluye para que tengas al menos {minimo} opciones.",
-    "receta_ecuatoriana": "Es una receta ecuatoriana."
+    "receta_ecuatoriana": "Es una receta ecuatoriana.",
+    "rotacion": "La elegiste hace {dias}: va al final para que varíes, y se muestra porque no hay más opciones que cumplan tus reglas."
   },
   "advertencias": {
     "nota": "ACT-12: avisos al buscar o registrar un alimento que el motor no recomendaría a la persona (no impiden registrarlo: la persona ya lo comió)",

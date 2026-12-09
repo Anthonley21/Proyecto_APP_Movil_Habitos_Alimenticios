@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-15 · Pantalla 10 del prototipo · Alternativas de una comida: porción, kcal, «¿Por qué?» y «Elegir» -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.ComidaMenuPage"
+                   x:DataType="vm:ComidaMenuViewModel"
+                   Title="{Binding Titulo}">
+
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+
+                <!-- Encabezado -->
+                <VerticalStackLayout Spacing="2" Padding="4,0">
+                    <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" />
+                    <Label Text="{Binding Meta}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                    <Label Text="{Binding MetaMacros}" Style="{StaticResource Ayuda}" FontSize="13" />
+                </VerticalStackLayout>
+
+                <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+
+                <!-- Confirmación al elegir -->
+                <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource VerdeClaro}" Stroke="{StaticResource VerdeClaro}"
+                        Padding="12" IsVisible="{Binding HayConfirmacion}">
+                    <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontFamily="OpenSansSemibold" FontSize="14"
+                           SemanticProperties.Description="{Binding Confirmacion}" />
+                </Border>
+                <Label Text="{Binding Registrado}" Style="{StaticResource Ayuda}" FontSize="13" IsVisible="{Binding HayRegistrado}" />
+
+                <!-- Aviso del motor: pocas opciones, grupo repetido o algo elegido hace poco -->
+                <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource AvisoFondo}" Stroke="{StaticResource AvisoFondo}"
+                        Padding="12" IsVisible="{Binding HayAviso}">
+                    <Label Text="{Binding Aviso}" TextColor="{StaticResource AvisoTexto}" FontSize="13" />
+                </Border>
+
+                <!-- Las alternativas -->
+                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Opciones}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpcionMenuItem">
+                            <Border Style="{StaticResource Tarjeta}" Padding="12">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding EsElegida}" Value="True">
+                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                        <Setter Property="StrokeThickness" Value="2" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <VerticalStackLayout Spacing="8">
+                                    <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
+                                        <Border WidthRequest="84" HeightRequest="84" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                BackgroundColor="{StaticResource VerdeClaro}" VerticalOptions="Start">
+                                            <Grid>
+                                                <Image Source="{Binding Icono}" WidthRequest="40" HeightRequest="40" />
+                                                <Image Source="{Binding FotoUrl}" Aspect="AspectFill" IsVisible="{Binding TieneFoto}" />
+                                            </Grid>
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="3">
+                                            <Label Text="{Binding Nombre}" FontSize="16" FontFamily="OpenSansSemibold" />
+                                            <Label Text="{Binding Porcion}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                                            <Label Text="{Binding Partes}" FontSize="12" TextColor="{StaticResource Texto3}" IsVisible="{Binding EsCombinacion}" />
+                                            <HorizontalStackLayout Spacing="8">
+                                                <Label Text="{Binding Kcal}" FontSize="15" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+                                                <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="8,3"
+                                                        VerticalOptions="Center">
+                                                    <Label Text="{Binding Ajuste}" FontSize="12" TextColor="{StaticResource PrimarioOscuro}" />
+                                                </Border>
+                                            </HorizontalStackLayout>
+                                            <Label Text="{Binding Grupo}" FontSize="12" TextColor="{StaticResource Texto3}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+
+                                    <Label Text="{Binding Macros}" FontSize="12" TextColor="{StaticResource Texto2}" />
+                                    <Label Text="{Binding Rotacion}" FontSize="12" FontFamily="OpenSansSemibold" TextColor="{StaticResource AvisoTexto}"
+                                           IsVisible="{Binding HayRotacion}" />
+                                    <Label Text="{Binding CreditoFoto}" FontSize="11" TextColor="{StaticResource Texto3}" IsVisible="{Binding HayCredito}" />
+
+                                    <!-- «¿Por qué?»: la explicación del motor -->
+                                    <Border BackgroundColor="{StaticResource Fondo}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12"
+                                            IsVisible="{Binding MostrarPorque}">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Label Text="{Binding Resumen}" FontSize="14" FontFamily="OpenSansSemibold" />
+                                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Puntos}">
+                                                <BindableLayout.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <Grid ColumnDefinitions="14,*">
+                                                            <Label Text="•" FontSize="14" TextColor="{StaticResource Primary}" />
+                                                            <Label Grid.Column="1" Text="{Binding .}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </BindableLayout.ItemTemplate>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <Button Text="{Binding TextoPorque}" Style="{StaticResource BotonSecundario}" Command="{Binding PorqueComando}" />
+                                        <Button Grid.Column="1" Text="{Binding TextoElegir}" Style="{StaticResource BotonPrincipal}" Command="{Binding ElegirComando}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Label Text="{Binding AvisoGeneral}" Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</vistas:PaginaBase>
