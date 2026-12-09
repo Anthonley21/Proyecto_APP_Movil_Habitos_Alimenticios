@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Pantalla 01 del prototipo · Bienvenida -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.BienvenidaPage"
+                   x:DataType="vm:BienvenidaViewModel"
+                   Shell.NavBarIsVisible="False"
+                   Title="Bienvenida">
+
+    <Grid RowDefinitions="*,Auto" Padding="24,56,24,24">
+        <ScrollView>
+            <VerticalStackLayout Spacing="20">
+                <Border WidthRequest="72" HeightRequest="72" HorizontalOptions="Start"
+                        BackgroundColor="{StaticResource Primary}" StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                        SemanticProperties.Description="Logo de NutriApp">
+                    <Path Data="M20,4 C11,4 5,10 5,18 C5,19 5,20 6,21 C7,15 11,11 16,9 C12,12 9,16 8,21 C9,21 10,21 11,21 C18,21 21,14 20,4 Z"
+                          Fill="White" Aspect="Uniform" WidthRequest="40" HeightRequest="40"
+                          HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="NutriApp" FontSize="34" FontFamily="OpenSansSemibold"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="Come bien con lo que hay en Ecuador." FontSize="17" TextColor="{StaticResource Texto2}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="14" Padding="0,8,0,0">
+                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                HeightRequest="28" VerticalOptions="Start">
+                            <Label Text="1" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Calcula cuánta energía necesitas al día." />
+                    </Grid>
+                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                HeightRequest="28" VerticalOptions="Start">
+                            <Label Text="2" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Arma tu menú con 997 alimentos y 471 platos, muchos ecuatorianos." />
+                    </Grid>
+                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                HeightRequest="28" VerticalOptions="Start">
+                            <Label Text="3" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+                        <Label Grid.Column="1" Text="Respeta tu diabetes, tu presión y tus alergias." />
+                    </Grid>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="12">
+            <Button Text="Crear cuenta" Style="{StaticResource BotonPrincipal}" Command="{Binding CrearCuentaComando}" />
+            <Button Text="Ya tengo cuenta" Style="{StaticResource BotonSecundario}" Command="{Binding IniciarSesionComando}" />
+            <Label Text="Para personas de 18 a 80 años. No reemplaza la consulta con un profesional de salud."
+                   Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </Grid>
+</vistas:PaginaBase>

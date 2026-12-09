@@ -25,6 +25,8 @@
     <ProjectReference Include="..\..\src\NutriApp.Domain\NutriApp.Domain.csproj" />
     <ProjectReference Include="..\..\src\NutriApp.Infrastructure\NutriApp.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\NutriApp.Api\NutriApp.Api.csproj" />
+    <!-- ACT-13: lógica de la app móvil (ViewModels y cliente HTTP) -->
+    <ProjectReference Include="..\..\src\NutriApp.Mobile.Core\NutriApp.Mobile.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,17 +1,44 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using NutriApp.Mobile.Core.Api;
+using NutriApp.Mobile.Core.Navegacion;
 
-namespace NutriApp.Mobile
+namespace NutriApp.Mobile;
+
+public partial class App : Application
 {
-    public partial class App : Application
-    {
-        public App()
-        {
-            InitializeComponent();
-        }
+    private readonly IServiceProvider _servicios;
+    private bool _volviendoAlLogin;
 
-        protected override Window CreateWindow(IActivationState? activationState)
+    public App(IServiceProvider servicios, ClienteNutriApp api, INavegacion navegacion)
+    {
+        _servicios = servicios;
+        InitializeComponent();
+        // El prototipo y los contrastes verificados (WCAG) son del tema claro.
+        UserAppTheme = AppTheme.Light;
+
+        // ACT-13 · Si el token vence o la API lo rechaza, se vuelve al inicio de sesión con un aviso.
+        api.SesionExpirada += async (_, _) =>
         {
-            return new Window(new AppShell());
-        }
+            // Varias peticiones pueden recibir el 401 a la vez: se navega una sola vez.
+            if (_volviendoAlLogin)
+                return;
+            _volviendoAlLogin = true;
+            try
+            {
+                await navegacion.IrAAsync(Rutas.LoginDesdeCero,
+                    new Dictionary<string, object> { [Rutas.ParamSesionVencida] = true });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"No se pudo volver al inicio de sesión: {ex.Message}");
+            }
+            finally
+            {
+                _volviendoAlLogin = false;
+            }
+        };
     }
+
+    protected override Window CreateWindow(IActivationState? activationState) =>
+        new(_servicios.GetRequiredService<AppShell>()) { Title = "NutriApp" };
 }

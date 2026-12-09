@@ -1,14 +1,18 @@
-﻿<?xml version = "1.0" encoding = "UTF-8" ?>
+<?xml version = "1.0" encoding = "UTF-8" ?>
 <Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:NutriApp.Mobile"
+             xmlns:conv="clr-namespace:NutriApp.Mobile.Convertidores"
              x:Class="NutriApp.Mobile.App">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Resources/Styles/Colors.xaml" />
                 <ResourceDictionary Source="Resources/Styles/Styles.xaml" />
+                <!-- ACT-13: estilos de NutriApp (prototipo); van al final para que tengan prioridad -->
+                <ResourceDictionary Source="Resources/Styles/NutriApp.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <conv:ColumnaPorClave x:Key="ColumnaPorClave" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

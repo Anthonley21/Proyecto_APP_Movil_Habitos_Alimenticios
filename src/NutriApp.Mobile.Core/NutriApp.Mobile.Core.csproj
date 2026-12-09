@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ACT-13 · Lógica de la app móvil sin dependencias de MAUI: contratos de la API, cliente HTTP con token,
+       sesión y ViewModels (MVVM). La usa NutriApp.Mobile (pantallas) y la prueban NutriApp.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NutriApp.Mobile.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>
