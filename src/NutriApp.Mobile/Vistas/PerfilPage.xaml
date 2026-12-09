@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Pantallas 04-06 del prototipo · Perfil en 3 pasos (crear o editar) -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.PerfilPage"
+                   x:DataType="vm:PerfilViewModel"
+                   Shell.NavBarIsVisible="False"
+                   Title="{Binding TituloPantalla}">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Encabezado: volver, «Paso n de 3» y barra de avance (Nielsen 1: estado del sistema) -->
+        <VerticalStackLayout Grid.Row="0" Padding="8,8,20,12" Spacing="6" BackgroundColor="{StaticResource Superficie}">
+            <Grid ColumnDefinitions="48,*" ColumnSpacing="4">
+                <Button Text="←" FontSize="22" Style="{StaticResource BotonTexto}" TextColor="{StaticResource Texto}"
+                        WidthRequest="48" Command="{Binding AtrasComando}"
+                        SemanticProperties.Description="Volver" />
+                <Label Grid.Column="1" Text="{Binding TextoPaso}" Style="{StaticResource Ayuda}" FontSize="14"
+                       VerticalOptions="Center" />
+            </Grid>
+            <ProgressBar Progress="{Binding Progreso}" Margin="12,0,0,0" />
+            <Label Text="{Binding TituloPaso}" Style="{StaticResource Titulo}" Margin="12,6,0,0" />
+        </VerticalStackLayout>
+
+        <ScrollView Grid.Row="1">
+            <Grid Padding="20,16,20,20">
+
+                <!-- ============================ Paso 1 · Tus datos ============================ -->
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding EsPaso1}">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Sexo" Style="{StaticResource Etiqueta}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" BindableLayout.ItemsSource="{Binding Sexos}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:OpcionSeleccionable">
+                                    <Button Text="{Binding TituloConMarca}" Style="{StaticResource BotonOpcion}"
+                                            Grid.Column="{Binding Clave, Converter={StaticResource ColumnaPorClave}, ConverterParameter='F|M'}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=ElegirSexoComando}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Hint="{Binding Estado}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding Seleccionada}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
+                                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
+                                                <Setter Property="BorderWidth" Value="2" />
+                                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </Grid>
+                        <Label Text="La fórmula de energía usa el sexo biológico." Style="{StaticResource Ayuda}" />
+                        <Label Text="{Binding ErrorSexo}" Style="{StaticResource TextoError}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Edad (años)" Style="{StaticResource Etiqueta}" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding EdadTexto}" Keyboard="Numeric" MaxLength="2" Placeholder="30"
+                                   SemanticProperties.Description="Edad en años" />
+                        </Border>
+                        <Label Text="Entre 18 y 80 años. Te la volveremos a preguntar cada año." Style="{StaticResource Ayuda}" />
+                        <Label Text="{Binding ErrorEdad}" Style="{StaticResource TextoError}" />
+                    </VerticalStackLayout>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Estatura (cm)" Style="{StaticResource Etiqueta}" />
+                            <Border Style="{StaticResource CajaCampo}">
+                                <Entry Text="{Binding EstaturaTexto}" Keyboard="Numeric" MaxLength="5" Placeholder="160"
+                                       SemanticProperties.Description="Estatura en centímetros" />
+                            </Border>
+                            <Label Text="Entre 100 y 250" Style="{StaticResource Ayuda}" />
+                            <Label Text="{Binding ErrorEstatura}" Style="{StaticResource TextoError}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="Peso (kg)" Style="{StaticResource Etiqueta}" />
+                            <Border Style="{StaticResource CajaCampo}">
+                                <Entry Text="{Binding PesoTexto}" Keyboard="Numeric" MaxLength="5" Placeholder="70"
+                                       SemanticProperties.Description="Peso en kilogramos" />
+                            </Border>
+                            <Label Text="Entre 25 y 300" Style="{StaticResource Ayuda}" />
+                            <Label Text="{Binding ErrorPeso}" Style="{StaticResource TextoError}" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+
+                <!-- ============================ Paso 2 · Actividad y objetivo ============================ -->
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding EsPaso2}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="¿Cuánta actividad física haces?" Style="{StaticResource Subtitulo}" />
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding NivelesActividad}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:OpcionSeleccionable">
+                                    <Border Style="{StaticResource CajaCampo}" Padding="14,10" MinimumHeightRequest="56"
+                                            SemanticProperties.Description="{Binding Titulo}"
+                                            SemanticProperties.Hint="{Binding Descripcion}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding Seleccionada}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
+                                                <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                <Setter Property="StrokeThickness" Value="2" />
+                                            </DataTrigger>
+                                        </Border.Triggers>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=ElegirNivelComando}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <VerticalStackLayout Spacing="2">
+                                            <Label Text="{Binding TituloConMarca}" FontFamily="OpenSansSemibold" />
+                                            <Label Text="{Binding Descripcion}" Style="{StaticResource Ayuda}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                        <Label Text="{Binding ErrorActividad}" Style="{StaticResource TextoError}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Tu objetivo" Style="{StaticResource Subtitulo}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" BindableLayout.ItemsSource="{Binding Objetivos}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:OpcionSeleccionable">
+                                    <Button Text="{Binding TituloConMarca}" Style="{StaticResource BotonOpcion}" Padding="4,0"
+                                            Grid.Column="{Binding Clave, Converter={StaticResource ColumnaPorClave}, ConverterParameter='bajar|mantener|subir'}"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=ElegirObjetivoComando}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Hint="{Binding Estado}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding Seleccionada}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
+                                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
+                                                <Setter Property="BorderWidth" Value="2" />
+                                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </Grid>
+                        <Label Text="{Binding ErrorObjetivo}" Style="{StaticResource TextoError}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- ============================ Paso 3 · Salud y alergias ============================ -->
+                <VerticalStackLayout Spacing="18" IsVisible="{Binding EsPaso3}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Tu salud" Style="{StaticResource Subtitulo}" />
+                        <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                    <Label Text="Tengo diabetes" FontFamily="OpenSansSemibold" />
+                                    <Label Text="Evitamos índice glucémico alto y mucho azúcar" Style="{StaticResource Ayuda}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <CheckBox Grid.Column="1" IsChecked="{Binding TieneDiabetes}"
+                                          SemanticProperties.Description="Tengo diabetes" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                    <Label Text="Tengo hipertensión" FontFamily="OpenSansSemibold" />
+                                    <Label Text="Evitamos alimentos con mucho sodio" Style="{StaticResource Ayuda}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <CheckBox Grid.Column="1" IsChecked="{Binding TieneHipertension}"
+                                          SemanticProperties.Description="Tengo hipertensión" />
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <!-- ACT-09.2 · Condiciones sin regla: se registran y dan avisos; el menú no cambia -->
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding HayCondiciones}">
+                        <Label Text="Otras condiciones" Style="{StaticResource Subtitulo}" />
+                        <Label Text="Las anotamos para recordarte lo que te indicó tu médico. No cambian tu menú."
+                               Style="{StaticResource Ayuda}" />
+                        <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Condiciones}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CondicionOpcion">
+                                    <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,10">
+                                        <VerticalStackLayout Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                                    <Label Text="{Binding Nombre}" FontFamily="OpenSansSemibold" />
+                                                    <Label Text="{Binding Descripcion}" Style="{StaticResource Ayuda}" FontSize="12" />
+                                                </VerticalStackLayout>
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding Seleccionada}"
+                                                          SemanticProperties.Description="{Binding Nombre}" />
+                                            </Grid>
+                                            <VerticalStackLayout Spacing="4" IsVisible="{Binding Seleccionada}" Padding="0,0,8,0">
+                                                <Label Text="¿Qué te indicó tu médico? (opcional)" Style="{StaticResource Etiqueta}" FontSize="13" />
+                                                <Border Style="{StaticResource CajaCampo}" Padding="8,0">
+                                                    <Editor Text="{Binding Indicacion}" MaxLength="300" AutoSize="TextChanges"
+                                                            Placeholder="Por ejemplo: comer algo cada 3 horas"
+                                                            SemanticProperties.Description="Indicación del médico" />
+                                                </Border>
+                                            </VerticalStackLayout>
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding ErrorSalud}" Style="{StaticResource TextoError}" />
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Alergias o intolerancias" Style="{StaticResource Subtitulo}" />
+                        <Label Text="Toca las que tengas. Nunca te recomendaremos algo que las contenga." Style="{StaticResource Ayuda}" />
+                        <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Alergenos}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:OpcionSeleccionable">
+                                    <Button Text="{Binding TituloConMarca}" Style="{StaticResource BotonOpcion}"
+                                            CornerRadius="22" HeightRequest="44" Padding="14,0" Margin="0,0,8,8"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=AlternarAlergenoComando}"
+                                            CommandParameter="{Binding .}"
+                                            SemanticProperties.Hint="{Binding Estado}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding Seleccionada}" Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
+                                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
+                                                <Setter Property="BorderWidth" Value="2" />
+                                                <Setter Property="TextColor" Value="{StaticResource PrimarioOscuro}" />
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Grid>
+        </ScrollView>
+
+        <!-- Pie: botón siempre visible (no hay que bajar para continuar) -->
+        <VerticalStackLayout Grid.Row="2" Padding="20,8,20,20" Spacing="8" BackgroundColor="{StaticResource Fondo}">
+            <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+            <Grid>
+                <Button Text="{Binding TextoBoton}" Style="{StaticResource BotonPrincipal}" Command="{Binding ContinuarComando}" />
+                <ActivityIndicator IsRunning="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                                   Color="{StaticResource PrimarioOscuro}"
+                                   HorizontalOptions="End" Margin="0,0,16,0" HeightRequest="24" WidthRequest="24" />
+            </Grid>
+        </VerticalStackLayout>
+    </Grid>
+</vistas:PaginaBase>

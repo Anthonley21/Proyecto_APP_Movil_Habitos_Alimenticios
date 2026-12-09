@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!-- ACT-13 · Navegación de NutriApp con Shell.
+     Raíces: //bienvenida (sin sesión) y //inicio (con sesión: por ahora el perfil; luego Hoy, Registrar, Progreso).
+     Páginas que se apilan encima (AppShell.xaml.cs): registro, login y perfil (formulario de 3 pasos). -->
 <Shell
     x:Class="NutriApp.Mobile.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:NutriApp.Mobile"
-    Title="NutriApp.Mobile">
+    xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+    Title="NutriApp"
+    FlyoutBehavior="Disabled">
 
     <ShellContent
-        Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        Title="Bienvenida"
+        Route="bienvenida"
+        ContentTemplate="{DataTemplate vistas:BienvenidaPage}" />
+
+    <ShellContent
+        Title="Perfil"
+        Route="inicio"
+        ContentTemplate="{DataTemplate vistas:MiPerfilPage}" />
 
 </Shell>
