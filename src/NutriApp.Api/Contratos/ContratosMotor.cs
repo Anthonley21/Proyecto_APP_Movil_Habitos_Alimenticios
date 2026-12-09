@@ -88,6 +88,7 @@ public sealed record AlternativasComidaRespuesta(
 /// <param name="PocoParecida">true si la similitud es menor que 0,85 (solo entra si no había otra forma de llegar a 3)</param>
 /// <param name="Componentes">Solo en combinaciones: la base y el acompañamiento</param>
 /// <param name="Explicacion">ACT-12 · Por qué se recomienda, en palabras sencillas</param>
+/// <param name="ElegidaHaceDias">ACT-15 · Si la elegiste en los 7 días anteriores, hace cuántos días (va al final)</param>
 public sealed record AlternativaRespuesta(
     int Posicion,
     double Similitud,
@@ -112,4 +113,5 @@ public sealed record AlternativaRespuesta(
     IReadOnlyList<string> Reglas,
     IReadOnlyList<ComponenteRespuesta>? Componentes,
     ExplicacionRespuesta Explicacion,
-    ImagenRespuesta Imagen);
+    ImagenRespuesta Imagen,
+    int? ElegidaHaceDias = null);

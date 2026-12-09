@@ -11,12 +11,14 @@ public static class Rutas
 {
     /// <summary>Pantalla inicial sin sesión (raíz).</summary>
     public const string Bienvenida = "//bienvenida";
-    /// <summary>Raíz con sesión iniciada: el perfil de la persona (más adelante, las pestañas Hoy, Registrar…).</summary>
+    /// <summary>Raíz con sesión iniciada: las pestañas Hoy (menú del día, ACT-15) y Perfil.</summary>
     public const string Inicio = "//inicio";
     /// <summary>Páginas que se apilan encima (registradas con Routing.RegisterRoute).</summary>
     public const string Registro = "registro";
     public const string Login = "login";
     public const string Perfil = "perfil";
+    /// <summary>ACT-15 · Las alternativas de una comida (con el parámetro <see cref="ParamComida"/>).</summary>
+    public const string Comida = "comida";
     /// <summary>Vuelve una pantalla atrás.</summary>
     public const string Atras = "..";
 
@@ -29,4 +31,5 @@ public static class Rutas
     public const string ParamSesionVencida = "vencida";
     public const string ParamModo = "modo";
     public const string ModoEditar = "editar";
+    public const string ParamComida = "comida";
 }

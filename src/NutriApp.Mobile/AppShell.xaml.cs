@@ -16,6 +16,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(Rutas.Registro, typeof(RegistroPage));
         Routing.RegisterRoute(Rutas.Login, typeof(LoginPage));
         Routing.RegisterRoute(Rutas.Perfil, typeof(PerfilPage));
+        Routing.RegisterRoute(Rutas.Comida, typeof(ComidaMenuPage));
         Loaded += AlCargar;
     }
 

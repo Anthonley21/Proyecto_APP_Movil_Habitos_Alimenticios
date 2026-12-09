@@ -60,7 +60,7 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Alternativas([FromQuery] string? comida = null, CancellationToken ct = default)
     {
-        var (ctx, error) = await Preparar(comida, ct);
+        var (ctx, error) = await Preparar(comida, ct, rotarDesde: Hoy);
         if (error is not null) return error;
 
         var comidas = ctx!.Comidas.Select(c => Mapear(Ordenar(ctx, c), ctx.Datos)).ToList();
@@ -72,7 +72,8 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
     /// macronutrientes) y la explicación de cada una (botón «¿Por qué?»). También dice lo que ya registraste en cada
     /// comida ese día y cuál alternativa elegiste.
     /// </summary>
-    /// <param name="fecha">Opcional (sin valor: hoy). Solo cambia lo registrado y lo elegido: el menú depende del perfil.</param>
+    /// <param name="fecha">Opcional (sin valor: hoy). Cambia lo registrado y lo elegido, y la rotación (ACT-15): lo elegido
+    /// en los 7 días anteriores a esa fecha baja de puesto.</param>
     [HttpGet("menu")]
     [ProducesResponseType<MenuRespuesta>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -81,7 +82,7 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
     public async Task<IActionResult> Menu([FromQuery] DateOnly? fecha = null, CancellationToken ct = default)
     {
         if (ValidarFecha(fecha, nameof(fecha), out var dia) is { } errorFecha) return errorFecha;
-        var (ctx, error) = await Preparar(null, ct);
+        var (ctx, error) = await Preparar(null, ct, rotarDesde: dia);
         if (error is not null) return error;
         var perfilId = ctx!.Datos.Perfil.Id;
 
@@ -134,7 +135,7 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             ModelState.AddModelError(nameof(s.Tipo), "El tipo debe ser alimento, plato o combinacion.");
             return ValidationProblem(ModelState);
         }
-        var (ctx, error) = await Preparar(s.Comida, ct);
+        var (ctx, error) = await Preparar(s.Comida, ct, rotarDesde: dia);
         if (error is not null) return error;
         if (ctx!.Comidas.Count != 1)
         {
@@ -207,10 +208,15 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
 
     // ------------------------------------------------------------------ preparación común
 
-    private sealed record Contexto(Requerimiento Requerimiento, IReadOnlyList<RequerimientoComida> Comidas, DatosPerfil Datos);
+    private sealed record Contexto(Requerimiento Requerimiento, IReadOnlyList<RequerimientoComida> Comidas, DatosPerfil Datos,
+        EleccionesRecientes Recientes);
 
-    /// <summary>Valida la comida, lee el perfil y sus alérgenos, calcula el requerimiento y trae el catálogo.</summary>
-    private async Task<(Contexto? Ctx, IActionResult? Error)> Preparar(string? comida, CancellationToken ct)
+    /// <summary>
+    /// Valida la comida, lee el perfil y sus alérgenos, calcula el requerimiento y trae el catálogo.
+    /// ACT-15: con <paramref name="rotarDesde"/>, también lo elegido en los 7 días anteriores a esa fecha (rotación).
+    /// </summary>
+    private async Task<(Contexto? Ctx, IActionResult? Error)> Preparar(string? comida, CancellationToken ct,
+        DateOnly? rotarDesde = null)
     {
         (int Id, string Nombre)? unaComida = null;
         if (!string.IsNullOrWhiteSpace(comida))
@@ -231,12 +237,44 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
         var comidas = requerimiento!.Comidas
             .Where(c => unaComida is null || c.TipoComidaId == unaComida.Value.Id)
             .ToList();
-        return (new Contexto(requerimiento, comidas, datos), null);
+        var recientes = rotarDesde is DateOnly dia
+            ? await CargarRecientes(datos.Perfil.Id, dia, datos.Catalogo, ct)
+            : EleccionesRecientes.Ninguna;
+        return (new Contexto(requerimiento, comidas, datos, recientes), null);
+    }
+
+    /// <summary>
+    /// ACT-15 · Lo elegido en los días [dia − 7, dia − 1], con la misma clave que usa el menú
+    /// (una combinación se reconoce por sus 2 registros, igual que en <see cref="Elegida"/>).
+    /// </summary>
+    private async Task<EleccionesRecientes> CargarRecientes(int perfilId, DateOnly dia, CatalogoMotor catalogo,
+        CancellationToken ct)
+    {
+        var dias = ParametrosFiltro.Predeterminados.RotacionDias;
+        var desde = dia.AddDays(-dias);
+        var elegidas = await Db.Recomendaciones.AsNoTracking()
+            .Where(r => r.PerfilId == perfilId && r.Elegida && r.Fecha >= desde && r.Fecha < dia)
+            .ToListAsync(ct);
+        if (elegidas.Count == 0)
+            return EleccionesRecientes.Ninguna;
+
+        var ids = elegidas.Select(r => r.Id).ToList();
+        var registros = await Db.RegistrosComida.AsNoTracking()
+            .Where(r => r.RecomendacionId != null && ids.Contains(r.RecomendacionId.Value))
+            .Select(r => new RegistroBreve(r.Id, r.TipoComidaId, r.AlimentoId, r.RecomendacionId, r.Kcal))
+            .ToListAsync(ct);
+
+        var claves = elegidas.Select(r =>
+        {
+            var e = Elegida(r, registros, catalogo);
+            return (new ClaveOpcion(LeerTipo(e.Tipo)!.Value, e.Id), r.Fecha);
+        });
+        return EleccionesRecientes.Desde(claves, dia, dias);
     }
 
     private static AlternativasComida Ordenar(Contexto ctx, RequerimientoComida c) =>
         RankingCoseno.Ordenar(FiltroReglas.FiltrarComida(ctx.Datos.Catalogo, ctx.Datos.Filtro, c), c,
-            ctx.Datos.Filtro, ctx.Datos.Catalogo);
+            ctx.Datos.Filtro, ctx.Datos.Catalogo, recientes: ctx.Recientes);
 
     private static RegistroComida NuevoRegistro(int perfilId, DateOnly dia, int tipoComidaId, Recomendacion rec,
         int? alimentoId, int? platoId, double gramos, Nutrientes n, DateTime ahora) => new()
@@ -280,7 +318,8 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             imagen.Url,   // ACT-12 - 12.1: solo una foto válida (antes, también los marcadores vacíos de la página)
             Componentes(c),
             Mapear(Explicador.Explicar(a, comida, d.Filtro, d.Catalogo)),
-            Mapear(imagen));
+            Mapear(imagen),
+            a.ElegidaHaceDias);
     }
 
     private static AlternativasComidaRespuesta Mapear(AlternativasComida c, DatosPerfil d) => new(
@@ -296,7 +335,8 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             a.Candidato.AzucaresG, a.Candidato.SodioMg, a.Candidato.IndiceGlucemico, a.Candidato.Reglas,
             Componentes(a.Candidato),
             Mapear(Explicador.Explicar(a, c, d.Filtro, d.Catalogo)),
-            Mapear(Imagenes.De(a.Candidato, d.Catalogo)))).ToList());
+            Mapear(Imagenes.De(a.Candidato, d.Catalogo)),
+            a.ElegidaHaceDias)).ToList());
 
     private static CandidatosComidaRespuesta Mapear(CandidatosComida c, int limite) => new(
         c.TipoComidaId, c.Comida, c.MetaKcal, Math.Round(c.ToleranciaAplicada * 100, 0), c.MinKcal, c.MaxKcal,

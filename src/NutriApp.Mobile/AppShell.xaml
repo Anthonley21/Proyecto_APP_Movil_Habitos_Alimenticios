@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- ACT-13 · Navegación de NutriApp con Shell.
-     Raíces: //bienvenida (sin sesión) y //inicio (con sesión: por ahora el perfil; luego Hoy, Registrar, Progreso).
-     Páginas que se apilan encima (AppShell.xaml.cs): registro, login y perfil (formulario de 3 pasos). -->
+     Raíces: //bienvenida (sin sesión) y //inicio (con sesión). ACT-15: //inicio son pestañas: Hoy (menú del día) y
+     Perfil; ACT-16 agrega Registrar y Progreso.
+     Páginas que se apilan encima (AppShell.xaml.cs): registro, login, perfil (formulario de 3 pasos) y comida
+     (las alternativas de una comida). -->
 <Shell
     x:Class="NutriApp.Mobile.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -15,9 +17,21 @@
         Route="bienvenida"
         ContentTemplate="{DataTemplate vistas:BienvenidaPage}" />
 
-    <ShellContent
-        Title="Perfil"
-        Route="inicio"
-        ContentTemplate="{DataTemplate vistas:MiPerfilPage}" />
+    <TabBar Route="inicio"
+            Shell.TabBarBackgroundColor="{StaticResource Superficie}"
+            Shell.TabBarForegroundColor="{StaticResource Primary}"
+            Shell.TabBarTitleColor="{StaticResource Primary}"
+            Shell.TabBarUnselectedColor="{StaticResource Texto3}">
+        <ShellContent
+            Title="Hoy"
+            Icon="tab_hoy.png"
+            Route="hoy"
+            ContentTemplate="{DataTemplate vistas:MenuDiaPage}" />
+        <ShellContent
+            Title="Perfil"
+            Icon="tab_perfil.png"
+            Route="miperfil"
+            ContentTemplate="{DataTemplate vistas:MiPerfilPage}" />
+    </TabBar>
 
 </Shell>

@@ -54,7 +54,7 @@ public sealed class Plantillas
         string[] necesarias = ["resumen", "energia", "margen_ampliado", "macros", "porcion_ajustada", "combinacion",
             "alergenos", "alergenos_plato", "diabetes_ig", "diabetes_ig_no_aplica", "diabetes_ig_sin_dato",
             "diabetes_azucares", "diabetes_combinacion", "hipertension_sodio", "hipertension_combinacion",
-            "variedad", "grupo_repetido", "poco_parecida", "receta_ecuatoriana"];
+            "variedad", "grupo_repetido", "poco_parecida", "receta_ecuatoriana", "rotacion"];
         var faltan = necesarias.Where(n => !p.Explicaciones.ContainsKey(n)).ToList();
         if (faltan.Count > 0 || p.Parecido.Count == 0)
             throw new InvalidOperationException("Faltan plantillas de explicación: " + string.Join(", ", faltan));
@@ -203,6 +203,10 @@ public static class Explicador
         // 7. Variedad
         puntos.Add(T(a.GrupoRepetido ? "grupo_repetido" : "variedad"));
         if (a.PocoParecida) puntos.Add(T("poco_parecida"));
+        // ACT-15 · Rotación: ya la eligió hace pocos días
+        if (a.ElegidaHaceDias is int dias)
+            puntos.Add(Plantillas.Llenar(t.Explicaciones["rotacion"],
+                new Dictionary<string, string> { ["dias"] = dias == 1 ? "1 día" : $"{dias} días" }));
 
         // 8. Receta ecuatoriana
         if (plato?.EsEcuatoriana == true) puntos.Add(T("receta_ecuatoriana"));

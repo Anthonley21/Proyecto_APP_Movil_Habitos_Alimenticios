@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-15 · Pantalla 9 del prototipo · Hoy (primera pestaña con sesión iniciada): lo consumido y las 4 comidas -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.MenuDiaPage"
+                   x:DataType="vm:MenuDiaViewModel"
+                   Title="Hoy">
+
+    <Grid>
+        <RefreshView Command="{Binding ReintentarComando}" IsRefreshing="{Binding Cargando, Mode=OneWay}" RefreshColor="{StaticResource Primary}">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,20,16,24" Spacing="12">
+
+                    <!-- Encabezado -->
+                    <VerticalStackLayout Spacing="2" Padding="4,0">
+                        <Label Text="{Binding Fecha}" Style="{StaticResource Ayuda}" FontSize="14" />
+                        <Label Text="Tu menú de hoy" Style="{StaticResource Titulo}" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+                    <Button Text="Reintentar" Style="{StaticResource BotonSecundario}" Command="{Binding ReintentarComando}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding MensajeError}" Value="">
+                                <Setter Property="IsVisible" Value="False" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+
+                    <!-- Sin perfil todavía -->
+                    <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding SinPerfil}">
+                        <VerticalStackLayout Spacing="12">
+                            <Label Text="Aún no tienes perfil" Style="{StaticResource Subtitulo}" />
+                            <Label Text="Con tu edad, estatura, peso y actividad calculamos cuánta energía necesitas y armamos tu menú."
+                                   Style="{StaticResource Ayuda}" FontSize="14" />
+                            <Button Text="Completar mi perfil" Style="{StaticResource BotonPrincipal}" Command="{Binding CompletarPerfilComando}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <VerticalStackLayout Spacing="12" IsVisible="{Binding HayMenu}">
+
+                        <!-- Lo que lleva del día -->
+                        <Border Style="{StaticResource Tarjeta}">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Label Text="Llevas hoy" Style="{StaticResource Ayuda}" FontSize="14" VerticalOptions="End" />
+                                    <HorizontalStackLayout Grid.Column="1" Spacing="6">
+                                        <Label Text="{Binding Consumido}" FontSize="22" FontFamily="OpenSansSemibold" />
+                                        <Label Text="{Binding Meta}" FontSize="14" VerticalOptions="End" Margin="0,0,0,3" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+                                <ProgressBar Progress="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="8" />
+                                <Label Text="{Binding Restricciones}" Style="{StaticResource Ayuda}" FontSize="13"
+                                       IsVisible="{Binding HayRestricciones}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- ACT-09.2 · Avisos de las condiciones sin regla -->
+                        <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource AvisoFondo}" Stroke="{StaticResource AvisoFondo}"
+                                IsVisible="{Binding HayAvisosSalud}">
+                            <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding AvisosSalud}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Label Text="{Binding .}" TextColor="{StaticResource AvisoTexto}" FontSize="14" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Las 4 comidas (tarjeta del prototipo: MealCard) -->
+                        <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Comidas}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TarjetaComida">
+                                    <Border Style="{StaticResource Tarjeta}" Padding="12"
+                                            SemanticProperties.Description="{Binding Descripcion}">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MenuDiaViewModel}}, Path=AbrirComidaComando}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="84,*" ColumnSpacing="12" MinimumHeightRequest="108">
+                                            <!-- Foto de la receta o ícono del grupo (el ícono queda debajo mientras carga la foto) -->
+                                            <Border WidthRequest="84" HeightRequest="108" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                                    BackgroundColor="{StaticResource VerdeClaro}" VerticalOptions="Start">
+                                                <Grid>
+                                                    <Image Source="{Binding Icono}" WidthRequest="40" HeightRequest="40" />
+                                                    <Image Source="{Binding FotoUrl}" Aspect="AspectFill" IsVisible="{Binding TieneFoto}" />
+                                                </Grid>
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <Label Text="{Binding Titulo}" FontSize="13" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
+                                                    <Label Grid.Column="1" Text="{Binding Meta}" FontSize="12" TextColor="{StaticResource Texto3}" />
+                                                </Grid>
+                                                <Label Text="{Binding Plato}" FontSize="16" FontFamily="OpenSansSemibold" LineBreakMode="TailTruncation" MaxLines="2" />
+                                                <Label Text="{Binding Detalle}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                                                <!-- kcal y % de la meta en su propia fila: no comparten espacio con otro texto -->
+                                                <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                                                    <Label Text="{Binding Kcal}" FontSize="15" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+                                                    <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0"
+                                                            StrokeShape="RoundRectangle 10" Padding="8,3" VerticalOptions="Center">
+                                                        <Label Text="{Binding Ajuste}" FontSize="12" TextColor="{StaticResource PrimarioOscuro}" />
+                                                    </Border>
+                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding Pie}" FontSize="12" TextColor="{StaticResource Texto3}">
+                                                    <Label.Triggers>
+                                                        <DataTrigger TargetType="Label" Binding="{Binding Elegida}" Value="True">
+                                                            <Setter Property="TextColor" Value="{StaticResource PrimarioOscuro}" />
+                                                            <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                                        </DataTrigger>
+                                                    </Label.Triggers>
+                                                </Label>
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Label Text="{Binding AvisoGeneral}" Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
+</vistas:PaginaBase>

@@ -41,6 +41,7 @@ public sealed record ElegidaRespuesta(int RecomendacionId, string Tipo, int Id, 
 /// <param name="Tipo">"alimento", "plato" o "combinacion"</param>
 /// <param name="ImagenUrl">Foto del plato (solo platos; puede ser null). ACT-12 - 12.1: mejor usar Imagen</param>
 /// <param name="Imagen">ACT-12 - 12.1 · Foto de la receta o ícono del grupo (siempre trae el ícono)</param>
+/// <param name="ElegidaHaceDias">ACT-15 · Si la elegiste en los 7 días anteriores, hace cuántos días (va al final)</param>
 public sealed record OpcionMenuRespuesta(
     int Posicion,
     string Tipo,
@@ -59,7 +60,8 @@ public sealed record OpcionMenuRespuesta(
     string? ImagenUrl,
     IReadOnlyList<ComponenteRespuesta>? Componentes,
     ExplicacionRespuesta Explicacion,
-    ImagenRespuesta Imagen);
+    ImagenRespuesta Imagen,
+    int? ElegidaHaceDias = null);
 
 /// <summary>Botón «Elegir»: guarda la alternativa como elegida y la registra como comida.</summary>
 public sealed record ElegirSolicitud
