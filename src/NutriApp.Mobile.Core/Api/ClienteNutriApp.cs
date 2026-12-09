@@ -68,6 +68,45 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
     public Task<ResultadoApi<ElegirRespuesta>> ElegirAsync(ElegirSolicitud s, CancellationToken ct = default) =>
         EnviarAsync<ElegirRespuesta>(HttpMethod.Post, "api/recomendaciones/elegir", s, true, ct);
 
+    // ---------------------------------------------------------------- Registro y progreso (ACT-16)
+
+    private static string F(DateOnly d) => d.ToString("yyyy-MM-dd");
+
+    /// <summary>Buscador de alimentos y platos (2 letras o más). Con <paramref name="comida"/>, solo los aptos para esa comida.</summary>
+    public Task<ResultadoApi<BusquedaRespuesta>> BuscarAsync(string texto, string? comida = null, int tamano = 20,
+        CancellationToken ct = default) =>
+        EnviarAsync<BusquedaRespuesta>(HttpMethod.Get,
+            $"api/alimentos?buscar={Uri.EscapeDataString(texto.Trim())}&tamano={tamano}"
+            + (string.IsNullOrEmpty(comida) ? "" : $"&comida={Uri.EscapeDataString(comida)}"), null, true, ct);
+
+    public Task<ResultadoApi<RegistroRespuesta>> RegistrarComidaAsync(RegistroComidaSolicitud s, CancellationToken ct = default) =>
+        EnviarAsync<RegistroRespuesta>(HttpMethod.Post, "api/registros", s, true, ct);
+
+    public Task<ResultadoApi<RegistrosDiaRespuesta>> ObtenerRegistrosAsync(DateOnly? fecha = null, CancellationToken ct = default) =>
+        EnviarAsync<RegistrosDiaRespuesta>(HttpMethod.Get, "api/registros" + (fecha is DateOnly f ? $"?fecha={F(f)}" : ""), null, true, ct);
+
+    public Task<ResultadoApi<bool>> BorrarRegistroAsync(int id, CancellationToken ct = default) =>
+        EnviarAsync<bool>(HttpMethod.Delete, $"api/registros/{id}", null, true, ct, sinCuerpo: true);
+
+    public Task<ResultadoApi<AguaDiaRespuesta>> ObtenerAguaAsync(DateOnly? fecha = null, CancellationToken ct = default) =>
+        EnviarAsync<AguaDiaRespuesta>(HttpMethod.Get, "api/agua" + (fecha is DateOnly f ? $"?fecha={F(f)}" : ""), null, true, ct);
+
+    public Task<ResultadoApi<RegistroAguaRespuesta>> RegistrarAguaAsync(int ml, CancellationToken ct = default) =>
+        EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml), true, ct);
+
+    public Task<ResultadoApi<bool>> BorrarAguaAsync(int id, CancellationToken ct = default) =>
+        EnviarAsync<bool>(HttpMethod.Delete, $"api/agua/{id}", null, true, ct, sinCuerpo: true);
+
+    public Task<ResultadoApi<RegistroPesoRespuesta>> RegistrarPesoAsync(decimal pesoKg, CancellationToken ct = default) =>
+        EnviarAsync<RegistroPesoRespuesta>(HttpMethod.Post, "api/peso", new PesoSolicitud(pesoKg), true, ct);
+
+    public Task<ResultadoApi<ProgresoDiaRespuesta>> ObtenerProgresoDiaAsync(DateOnly? fecha = null, CancellationToken ct = default) =>
+        EnviarAsync<ProgresoDiaRespuesta>(HttpMethod.Get, "api/progreso/dia" + (fecha is DateOnly f ? $"?fecha={F(f)}" : ""), null, true, ct);
+
+    /// <summary>Los últimos 7 días hasta <paramref name="hasta"/> (sin valor: hoy).</summary>
+    public Task<ResultadoApi<ProgresoPeriodoRespuesta>> ObtenerProgresoSemanaAsync(DateOnly? hasta = null, CancellationToken ct = default) =>
+        EnviarAsync<ProgresoPeriodoRespuesta>(HttpMethod.Get, "api/progreso" + (hasta is DateOnly f ? $"?hasta={F(f)}" : ""), null, true, ct);
+
     // ---------------------------------------------------------------- Envío común
 
     private async Task<ResultadoApi<T>> EnviarAsync<T>(HttpMethod metodo, string ruta, object? cuerpo, bool conToken,

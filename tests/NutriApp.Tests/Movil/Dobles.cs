@@ -14,6 +14,8 @@ public sealed class ServidorFalso : HttpMessageHandler
 
     public List<(string Metodo, string Ruta, string? Cuerpo, string? Token)> Peticiones { get; } = [];
     public bool SinRed { get; set; }
+    /// <summary>ACT-16 · Las consultas (?buscar=…) de cada petición, en orden.</summary>
+    public List<string> Consultas { get; } = [];
 
     public ServidorFalso Responder(string metodo, string ruta, HttpStatusCode estado, object? cuerpo = null)
     {
@@ -46,6 +48,7 @@ public sealed class ServidorFalso : HttpMessageHandler
         var cuerpo = p.Content is null ? null : await p.Content.ReadAsStringAsync(ct);
         var ruta = p.RequestUri!.AbsolutePath.TrimStart('/');
         Peticiones.Add((p.Method.Method, ruta, cuerpo, p.Headers.Authorization?.Parameter));
+        Consultas.Add(Uri.UnescapeDataString(p.RequestUri.Query));
         return _rutas.TryGetValue(p.Method.Method + " " + ruta, out var f)
             ? f(p, cuerpo)
             : new HttpResponseMessage(HttpStatusCode.NotFound);
