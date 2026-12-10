@@ -115,8 +115,10 @@ public class AppMovilRegistroProgresoTests(FabricaApiConCatalogo api) : IClassFi
 
     private sealed class CamaraDePrueba : ICamaraAgua
     {
+        // ACT-19: cada foto es distinta (la API no acepta la misma foto dos veces)
+        private byte _siguiente;
         public bool PuedeTomarFoto => true;
-        public Task<Stream?> TomarFotoAsync() => Task.FromResult<Stream?>(new MemoryStream([1]));
+        public Task<Stream?> TomarFotoAsync() => Task.FromResult<Stream?>(new MemoryStream([++_siguiente]));
         public Task<Stream?> ElegirFotoAsync() => TomarFotoAsync();
     }
 

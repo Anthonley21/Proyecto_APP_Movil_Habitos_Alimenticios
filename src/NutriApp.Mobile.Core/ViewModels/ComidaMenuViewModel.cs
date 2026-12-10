@@ -13,11 +13,13 @@ namespace NutriApp.Mobile.Core.ViewModels;
 public sealed class OpcionMenuItem : ObservableObject
 {
     private bool _mostrarPorque, _esElegida;
+    private readonly string _comida;
 
     public OpcionMenuItem(OpcionMenuRespuesta o, string comida, bool esElegida, Func<OpcionMenuItem, Task> elegir,
         Action<Exception> alFallar)
     {
         Datos = o;
+        _comida = comida;
         Nombre = o.Nombre;
         Porcion = TextosMenu.Detalle(o);
         Kcal = TextosMenu.Kcal(o.Kcal);
@@ -76,11 +78,18 @@ public sealed class OpcionMenuItem : ObservableObject
         {
             if (!SetProperty(ref _esElegida, value)) return;
             OnPropertyChanged(nameof(TextoElegir));
+            OnPropertyChanged(nameof(MensajeElegida));
             ((ComandoAsync)ElegirComando).NotificarCambio();
         }
     }
 
     public string TextoElegir => EsElegida ? "Elegida" : "Elegir";
+
+    /// <summary>
+    /// ACT-19.1 · Confirmación dentro de la misma tarjeta: el botón «Elegir» suele estar abajo de la pantalla y el
+    /// aviso de arriba quedaba fuera de la vista.
+    /// </summary>
+    public string MensajeElegida => EsElegida ? $"✓ Es tu {_comida} de hoy: ya quedó registrada." : "";
 
     public ICommand PorqueComando { get; }
     public ICommand ElegirComando { get; }
@@ -107,7 +116,11 @@ public sealed class ComidaMenuViewModel : VistaModeloBase
     }
 
     /// <summary>"desayuno", "almuerzo", "merienda" o "cena".</summary>
-    public string Comida { get => _comida; private set => SetProperty(ref _comida, value); }
+    public string Comida
+    {
+        get => _comida;
+        private set { if (SetProperty(ref _comida, value)) OnPropertiesChanged(nameof(Encabezado), nameof(Instruccion)); }
+    }
     public string Titulo { get => _titulo; private set => SetProperty(ref _titulo, value); }
     /// <summary>"Meta 494 kcal"</summary>
     public string Meta { get => _meta; private set => SetProperty(ref _meta, value); }
@@ -122,6 +135,13 @@ public sealed class ComidaMenuViewModel : VistaModeloBase
     public string Confirmacion { get => _confirmacion; private set { if (SetProperty(ref _confirmacion, value)) OnPropertyChanged(nameof(HayConfirmacion)); } }
     public bool HayConfirmacion => Confirmacion.Length > 0;
     public string AvisoGeneral { get => _avisoGeneral; private set => SetProperty(ref _avisoGeneral, value); }
+
+    /// <summary>ACT-19.1 · Encabezado: "Elige tu almuerzo".</summary>
+    public string Encabezado => Comida.Length == 0 ? "" : "Elige tu " + Comida;
+
+    /// <summary>ACT-19.1 · Qué hacer en esta pantalla, en una línea.</summary>
+    public string Instruccion => Comida.Length == 0 ? ""
+        : $"Toca «Elegir» en lo que vas a comer y se registra en tu {Comida}. «¿Por qué?» te dice por qué te lo recomendamos.";
 
     public ObservableCollection<OpcionMenuItem> Opciones { get; } = [];
 

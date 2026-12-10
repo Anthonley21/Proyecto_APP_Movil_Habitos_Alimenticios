@@ -51,7 +51,6 @@
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
                         </Grid>
-                        <Label Text="La fórmula de energía usa el sexo biológico." Style="{StaticResource Ayuda}" />
                         <Label Text="{Binding ErrorSexo}" Style="{StaticResource TextoError}" />
                     </VerticalStackLayout>
 
@@ -61,7 +60,7 @@
                             <Entry Text="{Binding EdadTexto}" Keyboard="Numeric" MaxLength="2" Placeholder="30"
                                    SemanticProperties.Description="Edad en años" />
                         </Border>
-                        <Label Text="Entre 18 y 80 años. Te la volveremos a preguntar cada año." Style="{StaticResource Ayuda}" />
+                        <Label Text="Entre 18 y 80" Style="{StaticResource Ayuda}" />
                         <Label Text="{Binding ErrorEdad}" Style="{StaticResource TextoError}" />
                     </VerticalStackLayout>
 
@@ -121,27 +120,31 @@
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Tu objetivo" Style="{StaticResource Subtitulo}" />
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6" BindableLayout.ItemsSource="{Binding Objetivos}">
+                        <Label Text="¿Cuál es tu objetivo?" Style="{StaticResource Subtitulo}" />
+                        <!-- ACT-19.1: tarjetas con lo que significa cada objetivo (antes 3 botones «Bajar / Mantener / Subir») -->
+                        <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding Objetivos}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:OpcionSeleccionable">
-                                    <Button Text="{Binding TituloConMarca}" Style="{StaticResource BotonOpcion}" Padding="4,0"
-                                            Grid.Column="{Binding Clave, Converter={StaticResource ColumnaPorClave}, ConverterParameter='bajar|mantener|subir'}"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=ElegirObjetivoComando}"
-                                            CommandParameter="{Binding .}"
-                                            SemanticProperties.Hint="{Binding Estado}">
-                                        <Button.Triggers>
-                                            <DataTrigger TargetType="Button" Binding="{Binding Seleccionada}" Value="True">
+                                    <Border Style="{StaticResource CajaCampo}" Padding="14,10" MinimumHeightRequest="56"
+                                            SemanticProperties.Description="{Binding Titulo}"
+                                            SemanticProperties.Hint="{Binding Descripcion}">
+                                        <Border.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding Seleccionada}" Value="True">
                                                 <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
-                                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
-                                                <Setter Property="BorderWidth" Value="2" />
-                                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                                <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                                <Setter Property="StrokeThickness" Value="2" />
                                             </DataTrigger>
-                                        </Button.Triggers>
-                                    </Button>
+                                        </Border.Triggers>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=ElegirObjetivoComando}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Label Text="{Binding TituloConMarca}" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+                                    </Border>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
-                        </Grid>
+                        </VerticalStackLayout>
                         <Label Text="{Binding ErrorObjetivo}" Style="{StaticResource TextoError}" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
@@ -150,32 +153,38 @@
                 <VerticalStackLayout Spacing="18" IsVisible="{Binding EsPaso3}">
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Tu salud" Style="{StaticResource Subtitulo}" />
+                        <Label Text="Marca solo lo que te haya diagnosticado un médico." Style="{StaticResource Ayuda}" />
                         <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding AlternarDiabetesComando}" />
+                            </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="*,Auto">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                                     <Label Text="Tengo diabetes" FontFamily="OpenSansSemibold" />
-                                    <Label Text="Evitamos índice glucémico alto y mucho azúcar" Style="{StaticResource Ayuda}" FontSize="12" />
                                 </VerticalStackLayout>
-                                <CheckBox Grid.Column="1" IsChecked="{Binding TieneDiabetes}"
+                                <CheckBox InputTransparent="True" Grid.Column="1" IsChecked="{Binding TieneDiabetes}"
                                           SemanticProperties.Description="Tengo diabetes" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding AlternarHipertensionComando}" />
+                            </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="*,Auto">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                                    <Label Text="Tengo hipertensión" FontFamily="OpenSansSemibold" />
-                                    <Label Text="Evitamos alimentos con mucho sodio" Style="{StaticResource Ayuda}" FontSize="12" />
+                                    <Label Text="Tengo hipertensión (presión alta)" FontFamily="OpenSansSemibold" />
                                 </VerticalStackLayout>
-                                <CheckBox Grid.Column="1" IsChecked="{Binding TieneHipertension}"
+                                <CheckBox InputTransparent="True" Grid.Column="1" IsChecked="{Binding TieneHipertension}"
                                           SemanticProperties.Description="Tengo hipertensión" />
                             </Grid>
                         </Border>
                     </VerticalStackLayout>
 
+                    <!-- ACT-19.1: las casillas son InputTransparent: se marca tocando la tarjeta (un solo cambio por toque) -->
                     <!-- ACT-09.2 · Condiciones sin regla: se registran y dan avisos; el menú no cambia -->
                     <VerticalStackLayout Spacing="8" IsVisible="{Binding HayCondiciones}">
                         <Label Text="Otras condiciones" Style="{StaticResource Subtitulo}" />
-                        <Label Text="Las anotamos para recordarte lo que te indicó tu médico. No cambian tu menú."
+                        <Label Text="No cambian tu menú."
                                Style="{StaticResource Ayuda}" />
                         <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Condiciones}">
                             <BindableLayout.ItemTemplate>
@@ -183,15 +192,19 @@
                                     <Border Style="{StaticResource Tarjeta}" Padding="14,6,6,10">
                                         <VerticalStackLayout Spacing="6">
                                             <Grid ColumnDefinitions="*,Auto">
+                                                <Grid.GestureRecognizers>
+                                                    <TapGestureRecognizer
+                                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:PerfilViewModel}}, Path=AlternarCondicionComando}"
+                                                        CommandParameter="{Binding .}" />
+                                                </Grid.GestureRecognizers>
                                                 <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                                                     <Label Text="{Binding Nombre}" FontFamily="OpenSansSemibold" />
-                                                    <Label Text="{Binding Descripcion}" Style="{StaticResource Ayuda}" FontSize="12" />
                                                 </VerticalStackLayout>
-                                                <CheckBox Grid.Column="1" IsChecked="{Binding Seleccionada}"
+                                                <CheckBox InputTransparent="True" Grid.Column="1" IsChecked="{Binding Seleccionada}"
                                                           SemanticProperties.Description="{Binding Nombre}" />
                                             </Grid>
                                             <VerticalStackLayout Spacing="4" IsVisible="{Binding Seleccionada}" Padding="0,0,8,0">
-                                                <Label Text="¿Qué te indicó tu médico? (opcional)" Style="{StaticResource Etiqueta}" FontSize="13" />
+                                                <Label Text="Indicación de tu médico (opcional)" Style="{StaticResource Etiqueta}" FontSize="13" />
                                                 <Border Style="{StaticResource CajaCampo}" Padding="8,0">
                                                     <Editor Text="{Binding Indicacion}" MaxLength="300" AutoSize="TextChanges"
                                                             Placeholder="Por ejemplo: comer algo cada 3 horas"
@@ -209,7 +222,7 @@
 
                     <VerticalStackLayout Spacing="8">
                         <Label Text="Alergias o intolerancias" Style="{StaticResource Subtitulo}" />
-                        <Label Text="Toca las que tengas. Nunca te recomendaremos algo que las contenga." Style="{StaticResource Ayuda}" />
+                        <Label Text="Toca las que tengas." Style="{StaticResource Ayuda}" />
                         <FlexLayout Wrap="Wrap" BindableLayout.ItemsSource="{Binding Alergenos}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:OpcionSeleccionable">

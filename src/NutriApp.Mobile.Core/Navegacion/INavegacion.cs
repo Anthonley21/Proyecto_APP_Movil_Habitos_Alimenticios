@@ -19,6 +19,8 @@ public static class Rutas
     public const string Perfil = "perfil";
     /// <summary>ACT-15 · Las alternativas de una comida (con el parámetro <see cref="ParamComida"/>).</summary>
     public const string Comida = "comida";
+    /// <summary>ACT-19.1 · Pestaña Registrar abierta en «Peso» (desde Progreso).</summary>
+    public const string RegistrarPeso = "//inicio/registrar";
     /// <summary>Vuelve una pantalla atrás.</summary>
     public const string Atras = "..";
 

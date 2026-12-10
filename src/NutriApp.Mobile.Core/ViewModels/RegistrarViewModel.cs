@@ -4,6 +4,7 @@ using System.Windows.Input;
 using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
+using NutriApp.Mobile.Core.Navegacion;
 
 namespace NutriApp.Mobile.Core.ViewModels;
 
@@ -115,6 +116,14 @@ public sealed class RegistrarViewModel : VistaModeloBase
             OnPropertyChanged(nameof(EsPeso));
         }
     }
+    /// <summary>ACT-19.1 · "registrar?modo=peso" abre la pestaña en Peso (botón «Anotar mi peso» de Progreso).</summary>
+    public override void AplicarParametros(IDictionary<string, object> parametros)
+    {
+        var modo = Texto(parametros, Rutas.ParamModo).Trim().ToLowerInvariant();
+        if (modo is ModoComida or ModoPeso)
+            Modo = modo;
+    }
+
     public bool EsComida => Modo == ModoComida;
     public bool EsAgua => Modo == ModoAgua;
     public bool EsPeso => Modo == ModoPeso;
@@ -165,12 +174,18 @@ public sealed class RegistrarViewModel : VistaModeloBase
         {
             if (!SetProperty(ref _seleccionado, value)) return;
             OnPropertyChanged(nameof(HaySeleccionado));
+            OnPropertyChanged(nameof(MostrarResultados));
             ElegirChip(Porciones, Porciones.Single(p => p.Valor == 1));
             ActualizarKcal();
             ((ComandoAsync)RegistrarComando).NotificarCambio();
         }
     }
     public bool HaySeleccionado => Seleccionado is not null;
+    /// <summary>
+    /// ACT-19.1 · Mientras se elige la porción, la lista de resultados se oculta: la tarjeta de la porción queda
+    /// arriba y, con la lista debajo, al tocar un resultado de abajo la tarjeta quedaba fuera de la vista.
+    /// </summary>
+    public bool MostrarResultados => !HaySeleccionado;
     /// <summary>"Se sumarán 225 kcal"</summary>
     public string KcalASumar { get => _kcalASumar; private set => SetProperty(ref _kcalASumar, value); }
     /// <summary>"Hoy llevas 1.050 kcal"</summary>

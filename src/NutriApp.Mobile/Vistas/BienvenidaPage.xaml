@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Pantalla 01 del prototipo · Bienvenida -->
+<!-- Pantalla 01 del prototipo · Bienvenida.
+     ACT-19.1: los «1, 2, 3» parecían pasos que había que seguir; ahora son 3 beneficios con ícono, título y una línea.
+     Se quitó «997 alimentos y 471 platos» (dato técnico que no le dice nada a la persona). -->
 <vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                    xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
@@ -9,56 +11,62 @@
                    Shell.NavBarIsVisible="False"
                    Title="Bienvenida">
 
-    <Grid RowDefinitions="*,Auto" Padding="24,56,24,24">
+    <Grid RowDefinitions="*,Auto">
         <ScrollView>
-            <VerticalStackLayout Spacing="20">
-                <Border WidthRequest="72" HeightRequest="72" HorizontalOptions="Start"
-                        BackgroundColor="{StaticResource Primary}" StrokeThickness="0" StrokeShape="RoundRectangle 20"
-                        SemanticProperties.Description="Logo de NutriApp">
-                    <Path Data="M20,4 C11,4 5,10 5,18 C5,19 5,20 6,21 C7,15 11,11 16,9 C12,12 9,16 8,21 C9,21 10,21 11,21 C18,21 21,14 20,4 Z"
-                          Fill="White" Aspect="Uniform" WidthRequest="40" HeightRequest="40"
-                          HorizontalOptions="Center" VerticalOptions="Center" />
-                </Border>
-
-                <VerticalStackLayout Spacing="8">
-                    <Label Text="NutriApp" FontSize="34" FontFamily="OpenSansSemibold"
+            <VerticalStackLayout>
+                <!-- Cabecera verde con la hoja -->
+                <VerticalStackLayout BackgroundColor="{StaticResource Primary}" Padding="24,56,24,28" Spacing="14">
+                    <Border WidthRequest="64" HeightRequest="64" HorizontalOptions="Start"
+                            BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 18"
+                            SemanticProperties.Description="Logo de NutriApp">
+                        <Path Data="M20,4 C11,4 5,10 5,18 C5,19 5,20 6,21 C7,15 11,11 16,9 C12,12 9,16 8,21 C9,21 10,21 11,21 C18,21 21,14 20,4 Z"
+                              Fill="{StaticResource Primary}" Aspect="Uniform" WidthRequest="36" HeightRequest="36"
+                              HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Label Text="NutriApp" FontSize="34" FontFamily="OpenSansSemibold" TextColor="White"
                            SemanticProperties.HeadingLevel="Level1" />
-                    <Label Text="Come bien con lo que hay en Ecuador." FontSize="17" TextColor="{StaticResource Texto2}" />
+                    <Label Text="Tu menú diario con comida de Ecuador." FontSize="17" TextColor="White" />
                 </VerticalStackLayout>
 
-                <VerticalStackLayout Spacing="14" Padding="0,8,0,0">
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
-                                HeightRequest="28" VerticalOptions="Start">
-                            <Label Text="1" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
-                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                <VerticalStackLayout Padding="24,24,24,8" Spacing="18">
+                    <Grid ColumnDefinitions="44,*" ColumnSpacing="14">
+                        <Border Style="{StaticResource IconoBeneficio}">
+                            <Label Text="🍽" Style="{StaticResource EmojiBeneficio}" />
                         </Border>
-                        <Label Grid.Column="1" Text="Calcula cuánta energía necesitas al día." />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="Qué comer hoy" FontFamily="OpenSansSemibold" FontSize="16" />
+                            <Label Text="Opciones para cada comida, con la porción lista."
+                                   Style="{StaticResource Ayuda}" FontSize="14" />
+                        </VerticalStackLayout>
                     </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
-                                HeightRequest="28" VerticalOptions="Start">
-                            <Label Text="2" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
-                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Grid ColumnDefinitions="44,*" ColumnSpacing="14">
+                        <Border Style="{StaticResource IconoBeneficio}">
+                            <Label Text="🎯" Style="{StaticResource EmojiBeneficio}" />
                         </Border>
-                        <Label Grid.Column="1" Text="Arma tu menú con 997 alimentos y 471 platos, muchos ecuatorianos." />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="A tu medida" FontFamily="OpenSansSemibold" FontSize="16" />
+                            <Label Text="Según tu cuerpo, tu actividad y tu objetivo."
+                                   Style="{StaticResource Ayuda}" FontSize="14" />
+                        </VerticalStackLayout>
                     </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 14"
-                                HeightRequest="28" VerticalOptions="Start">
-                            <Label Text="3" FontFamily="OpenSansSemibold" TextColor="{StaticResource PrimarioOscuro}"
-                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Grid ColumnDefinitions="44,*" ColumnSpacing="14">
+                        <Border Style="{StaticResource IconoBeneficio}">
+                            <Label Text="🩺" Style="{StaticResource EmojiBeneficio}" />
                         </Border>
-                        <Label Grid.Column="1" Text="Respeta tu diabetes, tu presión y tus alergias." />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                            <Label Text="Cuida tu salud" FontFamily="OpenSansSemibold" FontSize="16" />
+                            <Label Text="Respeta tu diabetes, tu presión y tus alergias."
+                                   Style="{StaticResource Ayuda}" FontSize="14" />
+                        </VerticalStackLayout>
                     </Grid>
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 
-        <VerticalStackLayout Grid.Row="1" Spacing="12">
-            <Button Text="Crear cuenta" Style="{StaticResource BotonPrincipal}" Command="{Binding CrearCuentaComando}" />
+        <VerticalStackLayout Grid.Row="1" Spacing="10" Padding="24,8,24,24">
+            <Button Text="Crear mi cuenta" Style="{StaticResource BotonPrincipal}" Command="{Binding CrearCuentaComando}" />
             <Button Text="Ya tengo cuenta" Style="{StaticResource BotonSecundario}" Command="{Binding IniciarSesionComando}" />
-            <Label Text="Para personas de 18 a 80 años. No reemplaza la consulta con un profesional de salud."
+            <Label Text="Para personas de 18 a 80 años."
                    Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </Grid>

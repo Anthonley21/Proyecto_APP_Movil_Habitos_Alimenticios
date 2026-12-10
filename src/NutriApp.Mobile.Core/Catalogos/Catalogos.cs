@@ -21,9 +21,9 @@ public static class Catalogos
 
     public static readonly IReadOnlyList<OpcionCatalogo> Objetivos =
     [
-        new("bajar", "Bajar", "Bajar de peso"),
-        new("mantener", "Mantener", "Mantener mi peso"),
-        new("subir", "Subir", "Subir de peso"),
+        new("bajar", "Bajar de peso", "Tu menú tendrá unas 500 kcal menos de las que gastas al día"),
+        new("mantener", "Mantener mi peso", "Tu menú tendrá la misma energía que gastas al día"),
+        new("subir", "Subir de peso", "Tu menú tendrá unas 300 kcal más de las que gastas al día"),
     ];
 
     /// <summary>Id de la tabla Alergenos → nombre.</summary>
@@ -40,5 +40,5 @@ public static class Catalogos
         NivelesActividad.FirstOrDefault(n => n.Clave == clave)?.Descripcion ?? "";
 
     public static string TextoObjetivo(string clave) =>
-        Objetivos.FirstOrDefault(o => o.Clave == clave)?.Descripcion ?? clave;
+        Objetivos.FirstOrDefault(o => o.Clave == clave)?.Titulo ?? clave;
 }

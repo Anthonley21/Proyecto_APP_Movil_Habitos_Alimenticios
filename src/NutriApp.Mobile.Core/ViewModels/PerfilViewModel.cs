@@ -37,13 +37,17 @@ public sealed class PerfilViewModel : VistaModeloBase
         _navegacion = navegacion;
         Sexos = [new("F", "Mujer"), new("M", "Hombre")];
         NivelesActividad = [.. Catalogos.Catalogos.NivelesActividad.Select(n => new OpcionSeleccionable(n.Clave, n.Titulo, n.Descripcion))];
-        Objetivos = [.. Catalogos.Catalogos.Objetivos.Select(o => new OpcionSeleccionable(o.Clave, o.Titulo))];
+        Objetivos = [.. Catalogos.Catalogos.Objetivos.Select(o => new OpcionSeleccionable(o.Clave, o.Titulo, o.Descripcion))];
         Alergenos = [.. Catalogos.Catalogos.Alergenos.Select(a => new OpcionSeleccionable(a.Id.ToString(), a.Nombre))];
 
         ElegirSexoComando = new Comando(o => Elegir(Sexos, o, () => ErrorSexo = ""));
         ElegirNivelComando = new Comando(o => Elegir(NivelesActividad, o, () => ErrorActividad = ""));
         ElegirObjetivoComando = new Comando(o => Elegir(Objetivos, o, () => ErrorObjetivo = ""));
         AlternarAlergenoComando = new Comando(o => { if (o is OpcionSeleccionable a) a.Seleccionada = !a.Seleccionada; });
+        // ACT-19.1: se marca tocando toda la tarjeta, no solo la casilla
+        AlternarDiabetesComando = new Comando(() => TieneDiabetes = !TieneDiabetes);
+        AlternarHipertensionComando = new Comando(() => TieneHipertension = !TieneHipertension);
+        AlternarCondicionComando = new Comando(o => { if (o is CondicionOpcion c) c.Seleccionada = !c.Seleccionada; });
         _continuar = new ComandoAsync(ContinuarAsync, () => !Cargando, MostrarFalla);
         AtrasComando = new ComandoAsync(AtrasAsync, alFallar: MostrarFalla);
     }
@@ -131,6 +135,9 @@ public sealed class PerfilViewModel : VistaModeloBase
     public ICommand ElegirNivelComando { get; }
     public ICommand ElegirObjetivoComando { get; }
     public ICommand AlternarAlergenoComando { get; }
+    public ICommand AlternarDiabetesComando { get; }
+    public ICommand AlternarHipertensionComando { get; }
+    public ICommand AlternarCondicionComando { get; }
     public ICommand ContinuarComando => _continuar;
     public ICommand AtrasComando { get; }
 

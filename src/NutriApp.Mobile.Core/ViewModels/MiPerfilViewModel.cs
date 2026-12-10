@@ -34,6 +34,8 @@ public sealed class MiPerfilViewModel : VistaModeloBase
     private string _inicial = "", _correo = "", _sexo = "", _edad = "", _estatura = "", _peso = "";
     private string _actividad = "", _actividadDetalle = "", _objetivo = "", _salud = "", _alergias = "";
     private string _kcal = "", _detalleKcal = "", _avisoKcal = "";
+    private bool _confirmandoEliminar;
+    private string _contrasenaEliminar = "", _errorEliminar = "";
 
     public MiPerfilViewModel(ClienteNutriApp api, INavegacion navegacion, SesionUsuario sesion)
     {
@@ -45,7 +47,11 @@ public sealed class MiPerfilViewModel : VistaModeloBase
         CompletarComando = new ComandoAsync(() => _navegacion.IrAAsync(Rutas.Perfil), alFallar: MostrarFalla);
         CerrarSesionComando = new ComandoAsync(CerrarSesionAsync, alFallar: MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
+        PedirEliminarComando = new Comando(() => { ConfirmandoEliminar = !ConfirmandoEliminar; ContrasenaEliminar = ""; ErrorEliminar = ""; });
+        _eliminar = new ComandoAsync(EliminarCuentaAsync, () => ContrasenaEliminar.Length > 0 && !Cargando, MostrarFalla);
     }
+
+    private readonly ComandoAsync _eliminar;
 
     public bool TienePerfil { get => _tienePerfil; private set => SetProperty(ref _tienePerfil, value); }
     public bool SinPerfil { get => _sinPerfil; private set => SetProperty(ref _sinPerfil, value); }
@@ -75,6 +81,54 @@ public sealed class MiPerfilViewModel : VistaModeloBase
     public ICommand CompletarComando { get; }
     public ICommand CerrarSesionComando { get; }
     public ICommand ReintentarComando { get; }
+
+    // ---------------------------------------------------------------- ACT-19.1 · Eliminar la cuenta
+    // Al crear la cuenta se promete «Puedo verlos o borrarlos cuando quiera» (LOPDP); la API lo permitía desde
+    // ACT-09 (POST api/cuenta/eliminar con la contraseña), pero la app no tenía cómo.
+
+    /// <summary>Muestra u oculta la confirmación (contraseña) para eliminar la cuenta.</summary>
+    public bool ConfirmandoEliminar
+    {
+        get => _confirmandoEliminar;
+        private set { if (SetProperty(ref _confirmandoEliminar, value)) OnPropertyChanged(nameof(TextoPedirEliminar)); }
+    }
+    public string TextoPedirEliminar => ConfirmandoEliminar ? "No, conservar mi cuenta" : "Eliminar mi cuenta";
+
+    public string ContrasenaEliminar
+    {
+        get => _contrasenaEliminar;
+        set { if (SetProperty(ref _contrasenaEliminar, value ?? "")) { ErrorEliminar = ""; _eliminar.NotificarCambio(); } }
+    }
+    public string ErrorEliminar { get => _errorEliminar; private set => SetProperty(ref _errorEliminar, value); }
+
+    public ICommand PedirEliminarComando { get; }
+    public ICommand EliminarCuentaComando => _eliminar;
+
+    public async Task EliminarCuentaAsync()
+    {
+        if (ContrasenaEliminar.Length == 0)
+            return;
+        Cargando = true;
+        ErrorEliminar = "";
+        try
+        {
+            var r = await _api.EliminarCuentaAsync(ContrasenaEliminar);
+            ContrasenaEliminar = "";
+            if (!r.Exito)
+            {
+                ErrorEliminar = r.Estado == 401 ? "La contraseña no es correcta." : r.Mensaje;
+                return;
+            }
+            ConfirmandoEliminar = false;
+            _sesion.Cerrar(conservarCorreo: false);
+            _yaEnvioAlFormulario = false;
+            await _navegacion.IrAAsync(Rutas.Bienvenida);
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
 
     public override Task AlAparecerAsync() => CargarAsync();
 

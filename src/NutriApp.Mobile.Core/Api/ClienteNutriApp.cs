@@ -42,6 +42,11 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
 
     // ---------------------------------------------------------------- Perfil (con token)
 
+    /// <summary>ACT-19.1 · Borra la cuenta y todos sus datos (pide la contraseña). 204 = borrada.</summary>
+    public Task<ResultadoApi<bool>> EliminarCuentaAsync(string contrasena, CancellationToken ct = default) =>
+        EnviarAsync<bool>(HttpMethod.Post, "api/cuenta/eliminar", new { contrasena }, true, ct, sinCuerpo: true,
+            cerrarSesionSi401: false);   // aquí el 401 es «contraseña incorrecta», no sesión vencida
+
     public Task<ResultadoApi<PerfilRespuesta>> ObtenerPerfilAsync(CancellationToken ct = default) =>
         EnviarAsync<PerfilRespuesta>(HttpMethod.Get, "api/perfil", null, true, ct);
 
@@ -122,7 +127,7 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
     // ---------------------------------------------------------------- Envío común
 
     private async Task<ResultadoApi<T>> EnviarAsync<T>(HttpMethod metodo, string ruta, object? cuerpo, bool conToken,
-        CancellationToken ct, bool sinCuerpo = false)
+        CancellationToken ct, bool sinCuerpo = false, bool cerrarSesionSi401 = true)
     {
         if (conToken && !sesion.EstaActiva)
             return SesionTerminada<T>();
@@ -168,7 +173,7 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
                 }
             }
 
-            if (respuesta.StatusCode == HttpStatusCode.Unauthorized && conToken)
+            if (respuesta.StatusCode == HttpStatusCode.Unauthorized && conToken && cerrarSesionSi401)
                 return SesionTerminada<T>();
 
             var problema = await LeerProblemaAsync(respuesta, ct);

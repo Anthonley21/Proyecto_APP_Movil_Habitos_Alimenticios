@@ -132,7 +132,16 @@ public sealed class RegistroViewModel : VistaModeloBase
             if (r.Exito)
             {
                 var correo = Correo.Trim();
+                // ACT-19.1: se inicia sesión de una vez (antes había que volver a escribir correo y contraseña).
+                // Sin perfil, la pestaña Hoy lleva sola al formulario del perfil.
+                var login = await _api.IniciarSesionAsync(new LoginSolicitud(correo, Contrasena));
                 Contrasena = "";   // no se deja la contraseña en memoria más de lo necesario
+                if (login.Exito)
+                {
+                    await _navegacion.IrAAsync(Rutas.Inicio);
+                    return;
+                }
+                // Si el inicio automático falla (red), se va al login con el aviso, como antes
                 await _navegacion.IrAAsync("../" + Rutas.Login, new Dictionary<string, object>
                 {
                     [Rutas.ParamCuentaCreada] = true,

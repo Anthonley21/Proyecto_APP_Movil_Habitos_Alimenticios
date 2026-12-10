@@ -40,14 +40,14 @@
                 <Label Text="Primero completa tu perfil en la pestaña Perfil." Style="{StaticResource TextoAviso}" IsVisible="{Binding SinPerfil}" />
 
                 <!-- Confirmación (comida o agua) -->
-                <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource VerdeClaro}" Stroke="{StaticResource VerdeClaro}"
-                        Padding="12" IsVisible="{Binding HayConfirmacion}">
+                <Border Style="{StaticResource TarjetaExito}" IsVisible="{Binding HayConfirmacion}">
                     <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontFamily="OpenSansSemibold" FontSize="14" />
                 </Border>
 
                 <!-- ============================== COMIDA ============================== -->
                 <VerticalStackLayout Spacing="12" IsVisible="{Binding EsComida}">
 
+                    <Label Text="Anota lo que ya comiste" Style="{StaticResource Subtitulo}" />
                     <Label Text="¿En qué comida?" Style="{StaticResource Etiqueta}" />
                     <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6" BindableLayout.ItemsSource="{Binding Comidas}">
                         <BindableLayout.ItemTemplate>
@@ -86,7 +86,7 @@
 
                     <!-- Buscador -->
                     <Border Style="{StaticResource CajaCampo}" Padding="4,0">
-                        <SearchBar Text="{Binding TextoBusqueda}" Placeholder="Busca un alimento o plato (arroz, encebollado…)"
+                        <SearchBar Text="{Binding TextoBusqueda}" Placeholder="Buscar alimento o plato"
                                    SearchCommand="{Binding BuscarComando}" BackgroundColor="Transparent" />
                     </Border>
                     <Label Text="{Binding MensajeBusqueda}" Style="{StaticResource Ayuda}" FontSize="13" />
@@ -140,8 +140,9 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <!-- Resultados -->
-                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Resultados}">
+                    <!-- Resultados (ACT-19.1: se ocultan mientras se elige la porción, para que la tarjeta de arriba no
+                         quede fuera de la vista) -->
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Resultados}" IsVisible="{Binding MostrarResultados}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:ResultadoItem">
                                 <Border Style="{StaticResource Tarjeta}" Padding="10">
@@ -172,23 +173,14 @@
                     <!-- Lo registrado hoy -->
                     <Border Style="{StaticResource Tarjeta}">
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="Lo que registraste hoy" Style="{StaticResource Subtitulo}" />
+                            <Label Text="Registrado hoy" Style="{StaticResource Subtitulo}" />
                             <Label Text="{Binding KcalHoy}" Style="{StaticResource Ayuda}" FontSize="14" />
-                            <Label Text="Todavía no registras comidas hoy." Style="{StaticResource Ayuda}" FontSize="13">
-                                <Label.Triggers>
-                                    <DataTrigger TargetType="Label" Binding="{Binding HayRegistrosHoy}" Value="True">
-                                        <Setter Property="IsVisible" Value="False" />
-                                    </DataTrigger>
-                                </Label.Triggers>
-                            </Label>
                             <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding RegistrosHoy}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="vm:RegistroItem">
                                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                            <VerticalStackLayout VerticalOptions="Center">
-                                                <Label Text="{Binding Titulo}" FontSize="14" FontFamily="OpenSansSemibold" />
-                                                <Label Text="{Binding Detalle}" FontSize="12" TextColor="{StaticResource Texto3}" />
-                                            </VerticalStackLayout>
+                                            <Label Text="{Binding Titulo}" FontSize="14" VerticalOptions="Center"
+                                                   LineBreakMode="TailTruncation" MaxLines="2" />
                                             <Label Grid.Column="1" Text="{Binding Valor}" FontSize="14" VerticalOptions="Center" />
                                             <Button Grid.Column="2" Text="Quitar" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
                                                     Command="{Binding BorrarComando}" />
@@ -208,21 +200,20 @@
                                 <Label Text="Tu peso actual" Style="{StaticResource Subtitulo}" FontSize="15" />
                                 <Label Grid.Column="1" Text="{Binding PesoActual}" FontSize="20" FontFamily="OpenSansSemibold" />
                             </Grid>
-                            <Label Text="Pésate en ayunas, 2 veces por semana: con eso NutriApp ajusta tu meta. Un peso por día (si guardas otro, reemplaza al de hoy)."
+                            <Label Text="Pésate en ayunas, 2 veces por semana."
                                    Style="{StaticResource Ayuda}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
                     <Label Text="Peso de hoy (kg)" Style="{StaticResource Etiqueta}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <Border Style="{StaticResource CajaCampo}">
-                            <Entry Text="{Binding PesoTexto}" Placeholder="Por ejemplo 69,5" Keyboard="Numeric" />
+                            <Entry Text="{Binding PesoTexto}" Placeholder="69,5" Keyboard="Numeric" />
                         </Border>
                         <Button Grid.Column="1" Text="Guardar" Style="{StaticResource BotonPrincipal}" Padding="20,0"
                                 Command="{Binding RegistrarPesoComando}" />
                     </Grid>
                     <Label Text="{Binding ErrorPeso}" Style="{StaticResource TextoError}" />
                     <Label Text="{Binding MensajePeso}" FontSize="13" TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding HayMensajePeso}" />
-                    <Label Text="Tu historial de peso está en la pestaña Progreso." Style="{StaticResource Ayuda}" FontSize="12" />
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>

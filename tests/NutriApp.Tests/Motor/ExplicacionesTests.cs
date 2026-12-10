@@ -33,7 +33,7 @@ public class ExplicacionesTests
 
             // Siempre: energía, mezcla de nutrientes y variedad
             Assert.Contains(e.Puntos, p => p.StartsWith($"Aporta {Plantillas.N(a.Candidato.Kcal, 0)} kcal"));
-            Assert.Contains(e.Puntos, p => p.StartsWith("Tiene ") && p.Contains("similitud"));
+            Assert.Contains(e.Puntos, p => p.StartsWith("Tiene ") && p.Contains("la mezcla es"));   // ACT-19.1: sin el número de similitud
             Assert.Contains(e.Puntos, p => p.Contains($"«{a.NombreGrupo}»"));
 
             // Solo si aplica: alérgenos, diabetes, hipertensión, combinación
