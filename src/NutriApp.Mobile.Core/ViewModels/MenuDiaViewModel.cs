@@ -113,7 +113,7 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     {
         Fecha = TextosMenu.Fecha(m.Fecha);
         var consumido = m.Comidas.Sum(c => c.KcalRegistradas);
-        Consumido = Math.Round(consumido).ToString("#,0", TextosMenu.Ec);
+        Consumido = TextosMenu.Entero(consumido).ToString("#,0", TextosMenu.Ec);
         Meta = "de " + TextosMenu.Kcal(m.KcalDia);
         Progreso = m.KcalDia <= 0 ? 0 : Math.Clamp(consumido / m.KcalDia, 0, 1);
         Restricciones = TextosMenu.Restricciones(m.Restricciones);

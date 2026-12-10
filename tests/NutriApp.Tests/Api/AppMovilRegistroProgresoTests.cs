@@ -1,3 +1,4 @@
+using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
 using NutriApp.Mobile.Core.Sesion;
@@ -52,13 +53,14 @@ public class AppMovilRegistroProgresoTests(FabricaApiConCatalogo api) : IClassFi
         var registro = Assert.Single(reg.RegistrosHoy);
         Assert.Equal("Almuerzo · " + elegido.Nombre, registro.Titulo);
 
-        // 2. Agua: un vaso y 330 ml a mano
-        await ((ComandoAsync)reg.SumarAguaComando).EjecutarAsync("250");
-        reg.AguaPersonalizada = "330";
-        await ((ComandoAsync)reg.SumarAguaPersonalizadaComando).EjecutarAsync();
-        Assert.Equal("", reg.ErrorAgua);
-        Assert.Equal("580 ml", reg.AguaConsumida);
-        Assert.Equal(2, reg.AguaHoy.Count);
+        // 2. Agua (ACT-18): dos fotos en las que se reconoce un vaso → dos vasos verificados
+        var conFoto = new RegistrarViewModel(cliente, () => Mediodia, new ReconocedorDeVaso(), new CamaraDePrueba());
+        await conFoto.AlAparecerAsync();
+        await ((ComandoAsync)conFoto.TomarFotoAguaComando).EjecutarAsync();
+        await ((ComandoAsync)conFoto.TomarFotoAguaComando).EjecutarAsync();
+        Assert.Equal("", conFoto.ErrorAgua);
+        Assert.Equal("2 vasos", conFoto.AguaConsumida);
+        Assert.Equal(2, conFoto.AguaHoy.Count);
 
         // 3. Progreso: las kcal del registro, el agua y el almuerzo con su registro
         var progreso = new ProgresoViewModel(cliente);
@@ -66,8 +68,8 @@ public class AppMovilRegistroProgresoTests(FabricaApiConCatalogo api) : IClassFi
         Assert.Equal("", progreso.MensajeError);
         Assert.True(progreso.HayDatos);
         var kcal = (await cliente.ObtenerRegistrosAsync()).Datos!.KcalTotal;
-        Assert.Equal(Math.Round(kcal).ToString("#,0", TextosMenu.Ec), progreso.KcalConsumidas);
-        Assert.StartsWith("580 de ", progreso.Agua);
+        Assert.Equal(TextosMenu.Entero(kcal).ToString("#,0", TextosMenu.Ec), progreso.KcalConsumidas);
+        Assert.StartsWith("2 de ", progreso.Agua);
         Assert.Equal(3, progreso.Macros.Count);
         Assert.Equal(4, progreso.Comidas.Count);
         Assert.True(progreso.Comidas[1].Progreso > 0);
@@ -109,5 +111,19 @@ public class AppMovilRegistroProgresoTests(FabricaApiConCatalogo api) : IClassFi
         var progreso = new ProgresoViewModel(cliente);
         await progreso.AlAparecerAsync();
         Assert.True(progreso.Comidas[3].Progreso > 0);
+    }
+
+    private sealed class CamaraDePrueba : ICamaraAgua
+    {
+        public bool PuedeTomarFoto => true;
+        public Task<Stream?> TomarFotoAsync() => Task.FromResult<Stream?>(new MemoryStream([1]));
+        public Task<Stream?> ElegirFotoAsync() => TomarFotoAsync();
+    }
+
+    private sealed class ReconocedorDeVaso : IReconocedorEnvase
+    {
+        public bool Disponible => true;
+        public Task<IReadOnlyList<EtiquetaImagen>> EtiquetarAsync(Stream foto, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<EtiquetaImagen>>([new EtiquetaImagen("Cup", 0.9)]);
     }
 }

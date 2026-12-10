@@ -148,14 +148,14 @@ public sealed class MiPerfilViewModel : VistaModeloBase
         if (r.Exito)
         {
             var q = r.Datos!;
-            KcalDia = Math.Round(q.KcalDia).ToString("#,0", Ec);
+            KcalDia = TextosMenu.Entero(q.KcalDia).ToString("#,0", Ec);
             var ajuste = q.AjusteObjetivoKcal switch
             {
-                < 0 => $" − {Math.Abs(Math.Round(q.AjusteObjetivoKcal)).ToString("#,0", Ec)} por bajar de peso",
-                > 0 => $" + {Math.Round(q.AjusteObjetivoKcal).ToString("#,0", Ec)} por subir de peso",
+                < 0 => $" − {Math.Abs(TextosMenu.Entero(q.AjusteObjetivoKcal)).ToString("#,0", Ec)} por bajar de peso",
+                > 0 => $" + {TextosMenu.Entero(q.AjusteObjetivoKcal).ToString("#,0", Ec)} por subir de peso",
                 _ => "",
             };
-            DetalleKcal = $"Gasto diario {Math.Round(q.GastoTotalKcal).ToString("#,0", Ec)} kcal{ajuste}."
+            DetalleKcal = $"Gasto diario {TextosMenu.Entero(q.GastoTotalKcal).ToString("#,0", Ec)} kcal{ajuste}."
                 + (q.SeAplicoMinimo ? " Se aplicó el mínimo seguro." : "");
             AvisoKcal = "";
         }

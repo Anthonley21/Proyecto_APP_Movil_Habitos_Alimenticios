@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- ACT-16 · Pantalla 11 del prototipo · Registrar: lo que comiste (buscador y porción) y el agua -->
+<!-- ACT-16 · Pantalla 11 del prototipo · Registrar: lo que comiste (buscador y porción) y el peso. El agua está en AguaPage (ACT-18) -->
 <vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                    xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
@@ -12,8 +12,8 @@
         <ScrollView>
             <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
 
-                <!-- Comida | Agua | Peso -->
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <!-- Comida | Peso (ACT-18: el agua tiene su propia pestaña, la del centro, con la cámara) -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                     <Button Text="Comida" Style="{StaticResource BotonOpcion}" Padding="0" Command="{Binding VerComidaComando}">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding EsComida}" Value="True">
@@ -24,17 +24,7 @@
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                    <Button Grid.Column="1" Text="Agua" Style="{StaticResource BotonOpcion}" Padding="0" Command="{Binding VerAguaComando}">
-                        <Button.Triggers>
-                            <DataTrigger TargetType="Button" Binding="{Binding EsAgua}" Value="True">
-                                <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
-                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
-                                <Setter Property="BorderWidth" Value="2" />
-                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
-                            </DataTrigger>
-                        </Button.Triggers>
-                    </Button>
-                    <Button Grid.Column="2" Text="Peso" Style="{StaticResource BotonOpcion}" Padding="0" Command="{Binding VerPesoComando}">
+                    <Button Grid.Column="1" Text="Peso" Style="{StaticResource BotonOpcion}" Padding="0" Command="{Binding VerPesoComando}">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding EsPeso}" Value="True">
                                 <Setter Property="BackgroundColor" Value="{StaticResource VerdeClaro}" />
@@ -200,81 +190,6 @@
                                                 <Label Text="{Binding Detalle}" FontSize="12" TextColor="{StaticResource Texto3}" />
                                             </VerticalStackLayout>
                                             <Label Grid.Column="1" Text="{Binding Valor}" FontSize="14" VerticalOptions="Center" />
-                                            <Button Grid.Column="2" Text="Quitar" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
-                                                    Command="{Binding BorrarComando}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </VerticalStackLayout>
-                        </VerticalStackLayout>
-                    </Border>
-                </VerticalStackLayout>
-
-                <!-- ============================== AGUA ============================== -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding EsAgua}">
-
-                    <Border Style="{StaticResource Tarjeta}">
-                        <VerticalStackLayout Spacing="8">
-                            <HorizontalStackLayout Spacing="6">
-                                <Label Text="{Binding AguaConsumida}" FontSize="24" FontFamily="OpenSansSemibold" />
-                                <Label Text="{Binding AguaMeta}" FontSize="15" VerticalOptions="End" Margin="0,0,0,3" />
-                            </HorizontalStackLayout>
-                            <ProgressBar Progress="{Binding ProgresoAgua}" ProgressColor="#2B7BB9" HeightRequest="8" />
-                            <Label Text="{Binding AguaExplicacion}" Style="{StaticResource Ayuda}" FontSize="12" />
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding AvisosAgua}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Label Text="{Binding .}" Style="{StaticResource TextoAviso}" />
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-
-                    <Label Text="Suma lo que tomaste" Style="{StaticResource Etiqueta}" />
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                        <Button Text="Taza&#10;200 ml" Style="{StaticResource BotonSecundario}" HeightRequest="64" FontSize="14"
-                                Command="{Binding SumarAguaComando}" CommandParameter="200" />
-                        <Button Grid.Column="1" Text="Vaso&#10;250 ml" Style="{StaticResource BotonSecundario}" HeightRequest="64" FontSize="14"
-                                Command="{Binding SumarAguaComando}" CommandParameter="250" />
-                        <Button Grid.Column="2" Text="Botella&#10;500 ml" Style="{StaticResource BotonSecundario}" HeightRequest="64" FontSize="14"
-                                Command="{Binding SumarAguaComando}" CommandParameter="500" />
-                    </Grid>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <Border Style="{StaticResource CajaCampo}">
-                            <Entry Text="{Binding AguaPersonalizada}" Placeholder="Otra cantidad (ml)" Keyboard="Numeric" />
-                        </Border>
-                        <Button Grid.Column="1" Text="Sumar" Style="{StaticResource BotonPrincipal}" Padding="20,0"
-                                Command="{Binding SumarAguaPersonalizadaComando}" />
-                    </Grid>
-                    <Label Text="{Binding ErrorAgua}" Style="{StaticResource TextoError}" />
-
-                    <!-- ACT-07.2: el registro con foto se mantiene en el diseño; falta el modelo que estima los ml -->
-                    <Button Text="{Binding TextoFoto}" Style="{StaticResource BotonSecundario}" IsEnabled="False" />
-
-                    <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayTomas}">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="Antes de comer" Style="{StaticResource Subtitulo}" FontSize="15" />
-                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding TomasAntesDeComer}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="x:String">
-                                        <Label Text="{Binding .}" FontSize="13" TextColor="{StaticResource Texto2}" />
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </VerticalStackLayout>
-                        </VerticalStackLayout>
-                    </Border>
-
-                    <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayAguaHoy}">
-                        <VerticalStackLayout Spacing="6">
-                            <Label Text="El agua de hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
-                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding AguaHoy}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:RegistroItem">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                            <Label Text="{Binding Detalle}" FontSize="14" VerticalOptions="Center" />
-                                            <Label Grid.Column="1" Text="{Binding Valor}" FontSize="14" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
                                             <Button Grid.Column="2" Text="Quitar" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
                                                     Command="{Binding BorrarComando}" />
                                         </Grid>

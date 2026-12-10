@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-18 · Pestaña del centro: el agua con foto. Al tocar la pestaña se abre la cámara; la foto la revisa en el celular
+     un modelo ya entrenado (ML Kit) y, si hay un vaso, taza o botella, se suma un vaso estándar. Usa el mismo
+     RegistrarViewModel que la pestaña Registrar. -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.AguaPage"
+                   x:DataType="vm:RegistrarViewModel"
+                   Title="Agua">
+
+    <Grid>
+        <ScrollView>
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+
+                <Label Text="Tu agua de hoy" Style="{StaticResource Titulo}" />
+                <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+                <Label Text="Primero completa tu perfil en la pestaña Perfil." Style="{StaticResource TextoAviso}" IsVisible="{Binding SinPerfil}" />
+
+                <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource VerdeClaro}" Stroke="{StaticResource VerdeClaro}"
+                        Padding="12" IsVisible="{Binding HayConfirmacion}">
+                    <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontFamily="OpenSansSemibold" FontSize="14" />
+                </Border>
+
+                <VerticalStackLayout Spacing="12">
+
+                    <Border Style="{StaticResource Tarjeta}">
+                        <VerticalStackLayout Spacing="8">
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{Binding AguaConsumida}" FontSize="24" FontFamily="OpenSansSemibold" />
+                                <Label Text="{Binding AguaMeta}" FontSize="15" VerticalOptions="End" Margin="0,0,0,3" />
+                            </HorizontalStackLayout>
+                            <ProgressBar Progress="{Binding ProgresoAgua}" ProgressColor="#2B7BB9" HeightRequest="8" />
+                            <Label Text="{Binding AguaExplicacion}" Style="{StaticResource Ayuda}" FontSize="12" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- ACT-18: sin los avisos de la API (hablan de ml); aquí solo se cuentan vasos -->
+
+                    <!-- ACT-18: el agua se registra solo con foto. Un modelo ya entrenado (ML Kit, en el celular) verifica que
+                         hay un vaso, taza o botella y se suma un vaso estándar. No se escribe ni se muestra una cantidad. -->
+                    <Border Style="{StaticResource Tarjeta}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Registra tu agua con una foto" Style="{StaticResource Subtitulo}" FontSize="15" />
+                            <Label Text="Toma una foto de tu vaso, taza o botella con agua: el envase solo, de lado, cerca y con buena luz. La app reconoce el envase en tu celular y lo cuenta como un vaso."
+                                   Style="{StaticResource Ayuda}" FontSize="13" />
+                            <Button Text="📷  Tomar foto" Style="{StaticResource BotonPrincipal}" HeightRequest="56"
+                                    Command="{Binding TomarFotoAguaComando}" />
+                            <Button Text="Elegir una foto de la galería" Style="{StaticResource BotonTexto}"
+                                    Command="{Binding ElegirFotoAguaComando}" />
+                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding Verificando}">
+                                <ActivityIndicator IsRunning="{Binding Verificando}" HeightRequest="20" WidthRequest="20" />
+                                <Label Text="Verificando la foto…" FontSize="13" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding ErrorAgua}" Style="{StaticResource TextoError}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayTomas}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="Antes de comer" Style="{StaticResource Subtitulo}" FontSize="15" />
+                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding TomasAntesDeComer}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Label Text="{Binding .}" FontSize="13" TextColor="{StaticResource Texto2}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayAguaHoy}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="El agua de hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
+                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding AguaHoy}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RegistroItem">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                            <Label Text="{Binding Detalle}" FontSize="14" VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Valor}" FontSize="14" FontFamily="OpenSansSemibold" VerticalOptions="Center" />
+                                            <Button Grid.Column="2" Text="Quitar" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
+                                                    Command="{Binding BorrarComando}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ActivityIndicator IsRunning="{Binding Cargando}" IsVisible="{Binding Cargando}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</vistas:PaginaBase>

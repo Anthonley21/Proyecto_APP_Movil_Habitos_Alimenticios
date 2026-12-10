@@ -51,6 +51,7 @@ public sealed class ParametrosFiltro
     public required int MinimoCandidatos { get; init; }             // 3
     public required IReadOnlyList<double> MultiplicadoresAlimento { get; init; }
     public required IReadOnlyList<double> MultiplicadoresPlato { get; init; }
+    public double MaximoGramosPorComida { get; init; } = 700;          // ACT-18 (issue #21): tope de una porción ajustada
 
     // Ranking (ACT-11)
     public required int AlternativasMin { get; init; }              // 3
@@ -122,6 +123,7 @@ public sealed class ParametrosFiltro
             MinimoCandidatos = tol.GetProperty("minimo_candidatos").GetInt32(),
             MultiplicadoresAlimento = Numeros(mult.GetProperty("alimento")),
             MultiplicadoresPlato = Numeros(mult.GetProperty("plato")),
+            MaximoGramosPorComida = mult.TryGetProperty("maximo_gramos_por_comida", out var mx) ? mx.GetDouble() : 700,
 
             AlternativasMin = comidas.GetProperty("alternativas_por_comida").GetProperty("min").GetInt32(),
             AlternativasMax = comidas.GetProperty("alternativas_por_comida").GetProperty("max").GetInt32(),

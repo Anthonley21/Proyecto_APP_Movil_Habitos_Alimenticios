@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!-- ACT-13 · Navegación de NutriApp con Shell.
      Raíces: //bienvenida (sin sesión) y //inicio (con sesión). //inicio son pestañas: Hoy (menú del día, ACT-15),
-     Registrar y Progreso (ACT-16) y Perfil.
+     Registrar (ACT-16), Agua con la cámara en el centro (ACT-18), Progreso (ACT-16) y Perfil.
      Páginas que se apilan encima (AppShell.xaml.cs): registro, login, perfil (formulario de 3 pasos) y comida
      (las alternativas de una comida). -->
 <Shell
@@ -32,6 +32,12 @@
             Icon="tab_registrar.png"
             Route="registrar"
             ContentTemplate="{DataTemplate vistas:RegistrarPage}" />
+        <!-- ACT-18: en el centro, la cámara para el agua -->
+        <ShellContent
+            Title="Agua"
+            Icon="tab_agua.png"
+            Route="agua"
+            ContentTemplate="{DataTemplate vistas:AguaPage}" />
         <ShellContent
             Title="Progreso"
             Icon="tab_progreso.png"

@@ -70,7 +70,9 @@
     "multiplicadores_porcion": {
       "nota": "ACT-10: la porción típica se puede ajustar a media, una, una y media o dos para acercarse a la meta de la comida",
       "alimento": [0.5, 1, 1.5, 2],
-      "plato": [0.5, 1, 1.5]
+      "plato": [0.5, 1, 1.5],
+      "maximo_gramos_por_comida": 700,
+      "nota_maximo": "ACT-18 (issue #21): una porción ajustada no pasa de 700 g o ml por comida, para no proponer casi 1 kg de un plato de poca energía (judías verdes 1½ porciones = 966 g). Si ni la porción más pequeña cabe, se usa esa y queda fuera si no llega a la energía"
     }
   },
   "reglas_salud": {

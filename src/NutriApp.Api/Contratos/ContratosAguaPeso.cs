@@ -41,6 +41,10 @@ public sealed record RegistroAguaSolicitud
 
     /// <summary>Cuándo la tomaste (sin valor: ahora). No puede ser futura.</summary>
     public DateTimeOffset? FechaHora { get; init; }
+
+    /// <summary>ACT-18 · true: la app reconoció un envase en una foto (vaso, taza o botella) y registra la cantidad
+    /// estándar de un vaso. Queda con origen "foto" y confirmado. Sin valor o false: registro manual.</summary>
+    public bool? VerificadoConFoto { get; init; }
 }
 
 /// <summary>Meta de agua que indicó tu médico. Sin valor (null) se vuelve a la meta general.</summary>

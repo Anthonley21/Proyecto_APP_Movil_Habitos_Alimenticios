@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
+using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
 
@@ -127,9 +128,9 @@ public sealed class ProgresoViewModel : VistaModeloBase
 
     public void MostrarDia(ProgresoDiaRespuesta p)
     {
-        KcalConsumidas = Math.Round(p.KcalConsumidas).ToString("#,0", TextosMenu.Ec);
+        KcalConsumidas = TextosMenu.Entero(p.KcalConsumidas).ToString("#,0", TextosMenu.Ec);
         KcalObjetivo = "de " + TextosMenu.Kcal(p.KcalObjetivo);
-        Porcentaje = Math.Round(p.Porcentaje).ToString("0", TextosMenu.Ec) + " %";
+        Porcentaje = TextosMenu.Entero(p.Porcentaje).ToString("0", TextosMenu.Ec) + " %";
         ProgresoKcal = Math.Clamp(p.Porcentaje / 100, 0, 1);
         Pasado = p.Estado == "por_encima";
         Estado = TextoEstado(p.Estado, p.KcalRestantes);
@@ -164,7 +165,7 @@ public sealed class ProgresoViewModel : VistaModeloBase
         }
         Cumplimiento = s.DiasConRegistros == 0
             ? "Aún no hay días con registros esta semana."
-            : $"{s.DiasDentroMeta} de {s.DiasConRegistros} días dentro de tu meta ({Math.Round(s.PorcentajeCumplimiento ?? 0):0} %)";
+            : $"{s.DiasDentroMeta} de {s.DiasConRegistros} días dentro de tu meta ({TextosMenu.Entero(s.PorcentajeCumplimiento ?? 0):0} %)";
         Promedio = s.PromedioKcal is double p ? $"Promedio: {TextosMenu.Kcal(p)} al día" : "";
 
         Pesos.Clear();
@@ -176,14 +177,15 @@ public sealed class ProgresoViewModel : VistaModeloBase
 
     public void MostrarAgua(AguaDiaRespuesta a)
     {
-        Agua = $"{a.ConsumidoMl.ToString("#,0", TextosMenu.Ec)} de {a.Meta.Ml.ToString("#,0", TextosMenu.Ec)} ml";
+        // ACT-18: en vasos verificados, sin ml
+        Agua = $"{VerificacionAgua.Vasos(a.ConsumidoMl)} de {VerificacionAgua.TextoVasos(VerificacionAgua.MetaVasos(a.Meta.Ml))}";
         ProgresoAgua = a.Meta.Ml <= 0 ? 0 : Math.Clamp((double)a.ConsumidoMl / a.Meta.Ml, 0, 1);
     }
 
     private static BarraProgreso Barra(string titulo, double valor, double meta, string unidad) =>
         new(titulo, $"{Num(valor)} de {Num(meta)} {unidad}", meta <= 0 ? 0 : Math.Clamp(valor / meta, 0, 1), valor > meta * 1.1);
 
-    private static string Num(double x) => Math.Round(x).ToString("#,0", TextosMenu.Ec);
+    private static string Num(double x) => TextosMenu.Entero(x).ToString("#,0", TextosMenu.Ec);
 
     private static string Kg(decimal kg) => kg.ToString("0.0", TextosMenu.Ec) + " kg";
 }

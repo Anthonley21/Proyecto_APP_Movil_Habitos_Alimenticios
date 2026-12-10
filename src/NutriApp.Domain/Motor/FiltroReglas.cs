@@ -199,11 +199,19 @@ public static class FiltroReglas
     private static double MejorMultiplicador(IReadOnlyList<double> opciones, double kcalUna, double meta) =>
         opciones.OrderBy(m => Math.Abs(kcalUna * m - meta)).ThenBy(m => Math.Abs(m - 1)).First();
 
+    /// <summary>ACT-18 (issue #21): solo los multiplicadores cuya porción no pasa del tope de gramos por comida
+    /// (si ni el menor cabe, el menor).</summary>
+    private static IReadOnlyList<double> QueCaben(IReadOnlyList<double> opciones, double gramosUna, ParametrosFiltro p)
+    {
+        var caben = opciones.Where(m => gramosUna * m <= p.MaximoGramosPorComida).ToList();
+        return caben.Count > 0 ? caben : [opciones.Min()];
+    }
+
     private static Candidato AjustarAlimento(AlimentoMotor a, RequerimientoComida comida, PerfilFiltro perfil,
         CatalogoMotor cat, ParametrosFiltro p)
     {
         double kcalUna = a.KcalPor100 * a.PorcionGramos / 100;
-        double m = MejorMultiplicador(p.MultiplicadoresAlimento, kcalUna, comida.Kcal);
+        double m = MejorMultiplicador(QueCaben(p.MultiplicadoresAlimento, a.PorcionGramos, p), kcalUna, comida.Kcal);
         return CandidatoAlimento(a, m, comida, perfil, cat, p);
     }
 
@@ -289,7 +297,7 @@ public static class FiltroReglas
     private static Candidato AjustarPlato(PlatoMotor pl, RequerimientoComida comida, PerfilFiltro perfil,
         CatalogoMotor cat, ParametrosFiltro p)
     {
-        double m = MejorMultiplicador(p.MultiplicadoresPlato, pl.KcalPorcion!.Value, comida.Kcal);
+        double m = MejorMultiplicador(QueCaben(p.MultiplicadoresPlato, pl.PorcionG!.Value, p), pl.KcalPorcion!.Value, comida.Kcal);
         double kcal = pl.KcalPorcion.Value * m;
         double g = pl.PorcionG!.Value * m;
         bool igNoAplica = pl.IndiceGlucemico is null && pl.Por100g(pl.CarbohidratosGPorcion) < p.IgNoAplicaCarbohidratosMenosDe;

@@ -94,6 +94,10 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
     public Task<ResultadoApi<RegistroAguaRespuesta>> RegistrarAguaAsync(int ml, CancellationToken ct = default) =>
         EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml), true, ct);
 
+    /// <summary>ACT-18 · Un vaso de agua verificado con foto (la app ya reconoció el envase en el teléfono).</summary>
+    public Task<ResultadoApi<RegistroAguaRespuesta>> RegistrarAguaVerificadaAsync(int ml, CancellationToken ct = default) =>
+        EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml, null, true), true, ct);
+
     public Task<ResultadoApi<bool>> BorrarAguaAsync(int id, CancellationToken ct = default) =>
         EnviarAsync<bool>(HttpMethod.Delete, $"api/agua/{id}", null, true, ct, sinCuerpo: true);
 

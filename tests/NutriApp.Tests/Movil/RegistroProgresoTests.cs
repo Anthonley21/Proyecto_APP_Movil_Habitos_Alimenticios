@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
 using NutriApp.Mobile.Core.ViewModels;
@@ -66,12 +67,12 @@ public class RegistroProgresoTests
         Assert.Equal("almuerzo", vm.ComidaElegida);
         Assert.Equal("Hoy llevas " + TextosMenu.Kcal(208), vm.KcalHoy);
         Assert.Equal("Almuerzo · Arroz blanco, cocido", vm.RegistrosHoy.Single().Titulo);
-        Assert.Equal("250 ml", vm.AguaConsumida);
-        Assert.Equal("de 2.000 ml", vm.AguaMeta);
+        Assert.Equal("1 vaso", vm.AguaConsumida);          // ACT-18: en vasos, sin ml
+        Assert.Equal("de 8 vasos", vm.AguaMeta);
         Assert.Equal(0.125, vm.ProgresoAgua, 3);
         Assert.True(vm.HayAvisosAgua);
         Assert.True(vm.HayTomas);
-        Assert.Equal("250 ml", vm.AguaHoy.Single().Valor);
+        Assert.Equal("✓ registrada", vm.AguaHoy.Single().Valor);
     }
 
     [Fact]
@@ -171,43 +172,146 @@ public class RegistroProgresoTests
 
     // ------------------------------------------------------------------ Registrar · agua
 
-    [Fact]
-    public async Task Sumar_un_vaso_de_agua()
+    // ACT-18: el agua se registra solo con foto; un modelo ya entrenado reconoce el envase y se suma un vaso estándar
+
+    private sealed class CamaraFalsa(bool cancela = false) : ICamaraAgua
     {
-        var (e, vm) = await Registrar();
-        e.Servidor.Responder("POST", "api/agua", HttpStatusCode.Created,
-            new RegistroAguaRespuesta(4, Mediodia.ToUniversalTime(), 250, "manual", "confirmado"));
-        e.Servidor.Responder("GET", "api/agua", HttpStatusCode.OK, Agua(500));
-
-        await ((ComandoAsync)vm.SumarAguaComando).EjecutarAsync("250");
-
-        using var json = JsonDocument.Parse(e.Servidor.Peticiones.Single(p => p.Metodo == "POST").Cuerpo!);
-        Assert.Equal(250, json.RootElement.GetProperty("cantidadMl").GetInt32());
-        Assert.Equal("Listo: + 250 ml de agua.", vm.Confirmacion);
-        Assert.Equal("500 ml", vm.AguaConsumida);
-        Assert.False(vm.HayAvisosAgua);
+        public bool PuedeTomarFoto => true;
+        public Task<Stream?> TomarFotoAsync() => Task.FromResult<Stream?>(cancela ? null : new MemoryStream([1, 2, 3]));
+        public Task<Stream?> ElegirFotoAsync() => TomarFotoAsync();
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("0")]
-    [InlineData("2500")]
-    [InlineData("mucho")]
-    public async Task Otra_cantidad_de_agua_invalida_no_se_envia(string texto)
+    private sealed class ReconocedorFalso(params EtiquetaImagen[] etiquetas) : IReconocedorEnvase
     {
-        var (e, vm) = await Registrar();
-        vm.AguaPersonalizada = texto;
-        await ((ComandoAsync)vm.SumarAguaPersonalizadaComando).EjecutarAsync();
-        Assert.Equal("Escribe una cantidad entre 1 y 2000 ml.", vm.ErrorAgua);
+        public int Llamadas { get; private set; }
+        public bool Disponible => true;
+        public Task<IReadOnlyList<EtiquetaImagen>> EtiquetarAsync(Stream foto, CancellationToken ct = default)
+        {
+            Llamadas++;
+            return Task.FromResult<IReadOnlyList<EtiquetaImagen>>(etiquetas);
+        }
+    }
+
+    private static async Task<(Entorno E, RegistrarViewModel Vm)> RegistrarConFoto(IReconocedorEnvase rec, ICamaraAgua? camara = null)
+    {
+        var e = await new Entorno().ConSesionAsync();
+        e.Servidor.Responder("GET", "api/registros", HttpStatusCode.OK, new RegistrosDiaRespuesta(Dia, 0, []));
+        e.Servidor.Responder("GET", "api/agua", HttpStatusCode.OK, Agua(0));
+        e.Servidor.Responder("GET", "api/perfil", HttpStatusCode.OK, Entorno.PerfilAna());
+        var vm = new RegistrarViewModel(e.Api, () => Mediodia, rec, camara ?? new CamaraFalsa());
+        await vm.AlAparecerAsync();
+        return (e, vm);
+    }
+
+    [Fact]
+    public async Task Una_foto_con_un_vaso_registra_un_vaso_estandar_sin_decir_cuanta_agua()
+    {
+        var (e, vm) = await RegistrarConFoto(new ReconocedorFalso(new("Tableware", 0.95), new("Cup", 0.88)));
+        e.Servidor.Responder("POST", "api/agua", HttpStatusCode.Created,
+            new RegistroAguaRespuesta(4, Mediodia.ToUniversalTime(), 250, "foto", "confirmado"));
+        e.Servidor.Responder("GET", "api/agua", HttpStatusCode.OK, Agua(250,
+            new RegistroAguaRespuesta(4, Mediodia.ToUniversalTime(), 250, "foto", "confirmado")));
+
+        await ((ComandoAsync)vm.TomarFotoAguaComando).EjecutarAsync();
+
+        using var json = JsonDocument.Parse(e.Servidor.Peticiones.Single(p => p.Metodo == "POST").Cuerpo!);
+        Assert.Equal(VerificacionAgua.MlPorVaso, json.RootElement.GetProperty("cantidadMl").GetInt32());
+        Assert.True(json.RootElement.GetProperty("verificadoConFoto").GetBoolean());
+        Assert.Equal("Listo: verificamos que tomaste agua (se reconoció un vaso o taza).", vm.Confirmacion);
+        Assert.DoesNotContain("ml", vm.Confirmacion);
+        Assert.Equal("1 vaso", vm.AguaConsumida);
+        Assert.Equal("✓ verificada con foto", vm.AguaHoy.Single().Valor);
+        Assert.Equal("", vm.ErrorAgua);
+        Assert.False(vm.Verificando);
+    }
+
+    [Fact]
+    public async Task Una_foto_sin_envase_no_registra_nada()
+    {
+        var (e, vm) = await RegistrarConFoto(new ReconocedorFalso(new("Table", 0.9), new("Cup", 0.3)));
+        await ((ComandoAsync)vm.TomarFotoAguaComando).EjecutarAsync();
+        Assert.Equal("No pudimos reconocer un vaso, taza o botella en la foto. Toma otra con el envase solo, más cerca y bien iluminado.", vm.ErrorAgua);
         Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
     }
 
     [Fact]
-    public async Task La_foto_queda_como_proximamente()
+    public async Task Un_vaso_con_cafe_no_cuenta_como_agua()
     {
-        var (_, vm) = await Registrar();
-        Assert.Contains("próximamente", vm.TextoFoto);
+        var (e, vm) = await RegistrarConFoto(new ReconocedorFalso(new("Cup", 0.92), new("Coffee", 0.81)));
+        await ((ComandoAsync)vm.TomarFotoAguaComando).EjecutarAsync();
+        Assert.StartsWith("Parece que en la foto hay café, no agua", vm.ErrorAgua);
+        Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
     }
+
+    [Fact]
+    public async Task Si_cancela_la_camara_no_pasa_nada()
+    {
+        var rec = new ReconocedorFalso(new EtiquetaImagen("Cup", 0.9));
+        var (e, vm) = await RegistrarConFoto(rec, new CamaraFalsa(cancela: true));
+        await ((ComandoAsync)vm.TomarFotoAguaComando).EjecutarAsync();
+        Assert.Equal(0, rec.Llamadas);
+        Assert.Equal("", vm.ErrorAgua);
+        Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task Sin_reconocedor_lo_avisa_y_no_registra()
+    {
+        var e = await new Entorno().ConSesionAsync();
+        e.Servidor.Responder("GET", "api/registros", HttpStatusCode.OK, new RegistrosDiaRespuesta(Dia, 0, []));
+        e.Servidor.Responder("GET", "api/agua", HttpStatusCode.OK, Agua(0));
+        e.Servidor.Responder("GET", "api/perfil", HttpStatusCode.OK, Entorno.PerfilAna());
+        var vm = new RegistrarViewModel(e.Api, () => Mediodia);
+        await vm.AlAparecerAsync();
+        await ((ComandoAsync)vm.ElegirFotoAguaComando).EjecutarAsync();
+        Assert.StartsWith("En este dispositivo no se puede verificar", vm.ErrorAgua);
+        Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Theory]
+    [InlineData("Cup", 0.9, true, "un vaso o taza")]
+    [InlineData("bottle", 0.7, true, "una botella")]
+    [InlineData("Mug", 0.5, true, "una taza")]
+    [InlineData("Juice", 0.8, false, null)]
+    [InlineData("Water bottle", 0.45, true, "una botella de agua")]
+    [InlineData("Cup", 0.34, false, null)]
+    [InlineData("Table", 0.99, false, null)]
+    public void Se_acepta_solo_un_envase_con_confianza_suficiente(string etiqueta, double confianza, bool ok, string? envase)
+    {
+        var r = VerificacionAgua.Evaluar([new EtiquetaImagen(etiqueta, confianza)]);
+        Assert.Equal(ok, r.Reconocido);
+        Assert.Equal(envase, r.Envase);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(250, 1)]
+    [InlineData(500, 2)]
+    [InlineData(330, 1)]
+    [InlineData(750, 3)]
+    public void Los_ml_se_cuentan_en_vasos_de_250(int ml, int vasos) => Assert.Equal(vasos, VerificacionAgua.Vasos(ml));
+
+    [Theory]
+    [InlineData("Toma 500 ml de agua unos 30 minutos antes del almuerzo.", "Toma 2 vasos de agua unos 30 minutos antes del almuerzo.")]
+    [InlineData("Llevas 0 ml de agua; deberías llevar unos 1000 ml.", "Llevas 0 vasos de agua; deberías llevar unos 4 vasos.")]
+    [InlineData("Sin cantidades.", "Sin cantidades.")]
+    public void Los_textos_del_agua_no_muestran_ml(string api, string app) => Assert.Equal(app, VerificacionAgua.SinMl(api));
+
+    [Fact]
+    public void Los_recortes_se_juntan_con_la_confianza_mas_alta()
+    {
+        var r = VerificacionAgua.Combinar([
+            [new EtiquetaImagen("Display device", 0.43), new EtiquetaImagen("Bottle", 0.2)],
+            [new EtiquetaImagen("Water bottle", 0.81), new EtiquetaImagen("bottle", 0.55)]]);
+        Assert.Equal("Water bottle", r[0].Texto);
+        Assert.Equal(0.55, r.Single(e => e.Texto == "Bottle").Confianza);
+        Assert.True(VerificacionAgua.Evaluar(r).Reconocido);
+    }
+
+    [Theory]
+    [InlineData(1600, 7)]
+    [InlineData(2000, 8)]
+    public void La_meta_se_muestra_en_vasos(int ml, int vasos) => Assert.Equal(vasos, VerificacionAgua.MetaVasos(ml));
 
     // ------------------------------------------------------------------ Registrar · peso
 
@@ -300,7 +404,7 @@ public class RegistroProgresoTests
         Assert.True(vm.Comidas[1].Pasado);                        // almuerzo por encima
         Assert.Equal(1, vm.Comidas[1].Progreso);
         Assert.Contains("falta el dato", vm.Sodio);
-        Assert.Equal("750 de 2.000 ml", vm.Agua);
+        Assert.Equal("3 de 8 vasos", vm.Agua);
         Assert.Equal(7, vm.Semana.Count);
         Assert.Equal("—", vm.Semana[0].Valor);
         Assert.Equal("1 de 2 días dentro de tu meta (50 %)", vm.Cumplimiento);
