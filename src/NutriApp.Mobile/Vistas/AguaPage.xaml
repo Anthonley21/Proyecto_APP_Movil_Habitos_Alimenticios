@@ -57,6 +57,40 @@
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- ACT-19: recordatorios de agua. Usa su propio ViewModel (lo asigna AguaPage.xaml.cs). -->
+                    <Border x:Name="TarjetaRecordatorios" Style="{StaticResource Tarjeta}" x:DataType="vm:RecordatoriosAguaViewModel">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Text="Recordarme tomar agua" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                    <Label Text="Un aviso en tu celular, aunque la app esté cerrada." Style="{StaticResource Ayuda}" FontSize="12" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding Activo}" OnColor="{StaticResource Primary}"
+                                        IsEnabled="{Binding Disponible}" VerticalOptions="Center"
+                                        SemanticProperties.Description="Recordarme tomar agua" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" IsVisible="{Binding Activo}">
+                                <Label Text="Desde" Style="{StaticResource Etiqueta}" />
+                                <Label Grid.Column="1" Text="Hasta" Style="{StaticResource Etiqueta}" />
+                                <TimePicker Grid.Row="1" Time="{Binding HoraInicio}" Format="HH:mm" />
+                                <TimePicker Grid.Row="1" Grid.Column="1" Time="{Binding HoraFin}" Format="HH:mm" />
+                            </Grid>
+                            <VerticalStackLayout Spacing="2" IsVisible="{Binding Activo}">
+                                <Label Text="Cada cuánto" Style="{StaticResource Etiqueta}" />
+                                <Picker ItemsSource="{Binding Intervalos}" SelectedIndex="{Binding IndiceIntervalo}" Title="Cada cuánto" />
+                            </VerticalStackLayout>
+
+                            <Button Text="Guardar recordatorios" Style="{StaticResource BotonSecundario}"
+                                    Command="{Binding GuardarComando}" IsVisible="{Binding Disponible}" />
+                            <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontSize="13"
+                                   IsVisible="{Binding HayConfirmacion}" />
+                            <Label Text="{Binding Error}" Style="{StaticResource TextoError}" />
+                            <Label Text="Los recordatorios funcionan en la app de Android." Style="{StaticResource Ayuda}" FontSize="12"
+                                   IsVisible="{Binding NoDisponible}" />
+                        </VerticalStackLayout>
+                    </Border>
+
                     <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayTomas}">
                         <VerticalStackLayout Spacing="6">
                             <Label Text="Antes de comer" Style="{StaticResource Subtitulo}" FontSize="15" />

@@ -45,6 +45,41 @@ public sealed record RegistroAguaSolicitud
     /// <summary>ACT-18 · true: la app reconoció un envase en una foto (vaso, taza o botella) y registra la cantidad
     /// estándar de un vaso. Queda con origen "foto" y confirmado. Sin valor o false: registro manual.</summary>
     public bool? VerificadoConFoto { get; init; }
+
+    /// <summary>ACT-19 · Huella de la foto (la imagen no se envía). Con ella la API no acepta la misma foto dos veces
+    /// ni una foto que no sea de hoy.</summary>
+    public HuellaFotoSolicitud? Foto { get; init; }
+}
+
+/// <summary>
+/// ACT-19 · Huella de la foto del vaso, calculada en el teléfono. Se guarda en FotosAgua (tabla de ACT-07.2).
+/// </summary>
+public sealed record HuellaFotoSolicitud
+{
+    /// <summary>SHA-256 del archivo, en hexadecimal (64 caracteres): el mismo archivo otra vez.</summary>
+    /// <example>9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08</example>
+    [Required(ErrorMessage = "Falta la huella de la foto.")]
+    [RegularExpression("^[0-9a-fA-F]{64}$", ErrorMessage = "La huella de la foto no es válida.")]
+    public string? Sha256 { get; init; }
+
+    /// <summary>Hash perceptual de 64 bits (dHash): la misma imagen guardada otra vez, recortada o como captura.</summary>
+    public long? HashPerceptual { get; init; }
+
+    /// <summary>Cuándo se tomó, según el EXIF (sin valor si la foto no lo tiene, como las capturas de pantalla).</summary>
+    public DateTimeOffset? FechaToma { get; init; }
+
+    [StringLength(100)] public string? Marca { get; init; }
+    [StringLength(100)] public string? Modelo { get; init; }
+
+    [Range(1, 100_000, ErrorMessage = "Dimensiones de la foto no válidas.")] public int AnchoPx { get; init; } = 1;
+    [Range(1, 100_000, ErrorMessage = "Dimensiones de la foto no válidas.")] public int AltoPx { get; init; } = 1;
+    [Range(1, int.MaxValue, ErrorMessage = "Tamaño de la foto no válido.")] public int TamanoBytes { get; init; } = 1;
+
+    /// <summary>Confianza del reconocimiento del envase (0 a 1).</summary>
+    [Range(0.0, 1.0)] public decimal? Confianza { get; init; }
+
+    /// <summary>Modelo que reconoció el envase (para auditar).</summary>
+    [StringLength(100)] public string? ModeloAnalisis { get; init; }
 }
 
 /// <summary>Meta de agua que indicó tu médico. Sin valor (null) se vuelve a la meta general.</summary>

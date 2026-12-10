@@ -6,6 +6,9 @@
 	<!-- ACT-18: foto del vaso de agua (MediaPicker) -->
 	<uses-permission android:name="android.permission.CAMERA" />
 	<uses-feature android:name="android.hardware.camera" android:required="false" />
+	<!-- ACT-19: recordatorios de agua (avisos del celular; tras reiniciar se vuelven a programar) -->
+	<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+	<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 	<queries>
 		<intent>
 			<action android:name="android.media.action.IMAGE_CAPTURE" />

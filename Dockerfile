@@ -19,8 +19,10 @@ WORKDIR /app
 COPY --from=compilar /app .
 # Render termina el HTTPS y reenvía por HTTP: con esto la API ve el esquema (https) y la IP reales del cliente
 # (la redirección a HTTPS no entra en bucle y el límite de intentos de login sigue siendo por persona).
+# ACT-19: «hoy» es el día de Ecuador. Sin esto el servidor usa UTC y desde las 19:00 lo registrado cae en «mañana».
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    ASPNETCORE_FORWARDEDHEADERS_ENABLED=true \
+    TZ=America/Guayaquil
 USER $APP_UID
 EXPOSE 8080
 # Render indica el puerto en la variable PORT; sin ella, 8080.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ACT-19 · Ícono pequeño de los avisos de agua (una gota). Android lo pinta de un solo color en la barra de estado. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5 C12,2.5 5.5,9.6 5.5,14.2 C5.5,17.8 8.4,20.7 12,20.7 C15.6,20.7 18.5,17.8 18.5,14.2 C18.5,9.6 12,2.5 12,2.5 Z" />
+</vector>

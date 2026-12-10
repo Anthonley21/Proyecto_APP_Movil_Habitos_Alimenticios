@@ -76,7 +76,7 @@ dotnet test
 ## Publicación
 
 - **API:** Render, servicio web gratuito con el `Dockerfile` de la raíz. Variables de entorno: `ConnectionStrings__NutriApp` y `Jwt__Clave`. Comprobación: `/api/salud/bd`. El plan gratuito se duerme tras 15 minutos sin uso y tarda cerca de un minuto en despertar.
-- **App:** APK de Android (ACT-19).
+- **App:** APK de Android (ACT-19): `.\scripts\generar-apk.ps1` deja `entregas\NutriApp-Hito4.apk`, que usa la API de Render. Ver `docs/ACT-19_APK.md`.
 
 ## Documentación
 

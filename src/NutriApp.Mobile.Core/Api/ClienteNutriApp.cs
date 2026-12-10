@@ -95,8 +95,16 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
         EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml), true, ct);
 
     /// <summary>ACT-18 · Un vaso de agua verificado con foto (la app ya reconoció el envase en el teléfono).</summary>
-    public Task<ResultadoApi<RegistroAguaRespuesta>> RegistrarAguaVerificadaAsync(int ml, CancellationToken ct = default) =>
-        EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml, null, true), true, ct);
+    public Task<ResultadoApi<RegistroAguaRespuesta>> RegistrarAguaVerificadaAsync(int ml, HuellaFotoSolicitud? foto = null,
+        CancellationToken ct = default) =>
+        EnviarAsync<RegistroAguaRespuesta>(HttpMethod.Post, "api/agua", new RegistroAguaSolicitud(ml, null, true, foto), true, ct);
+
+    // ACT-19: recordatorios de agua (la configuración se guarda en la cuenta; los avisos los programa el celular)
+    public Task<ResultadoApi<RecordatorioAguaRespuesta>> ObtenerRecordatoriosAguaAsync(CancellationToken ct = default) =>
+        EnviarAsync<RecordatorioAguaRespuesta>(HttpMethod.Get, "api/agua/recordatorios", null, true, ct);
+
+    public Task<ResultadoApi<RecordatorioAguaRespuesta>> GuardarRecordatoriosAguaAsync(RecordatorioAguaSolicitud s, CancellationToken ct = default) =>
+        EnviarAsync<RecordatorioAguaRespuesta>(HttpMethod.Put, "api/agua/recordatorios", s, true, ct);
 
     public Task<ResultadoApi<bool>> BorrarAguaAsync(int id, CancellationToken ct = default) =>
         EnviarAsync<bool>(HttpMethod.Delete, $"api/agua/{id}", null, true, ct, sinCuerpo: true);
