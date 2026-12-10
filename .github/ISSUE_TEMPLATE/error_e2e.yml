@@ -1,0 +1,57 @@
+name: "Error en prueba E2E (ACT-17)"
+description: "Un caso de prueba de extremo a extremo que falló en el emulador o en el celular."
+title: "[E2E-XX] "
+labels: ["bug", "e2e"]
+body:
+  - type: input
+    id: caso
+    attributes:
+      label: Caso de prueba
+      description: "ID del caso en la hoja «ACT-17 · Casos de prueba E2E» (por ejemplo E2E-08)."
+      placeholder: "E2E-08"
+    validations:
+      required: true
+  - type: dropdown
+    id: perfil
+    attributes:
+      label: Perfil
+      options: ["P1 Bajar de peso", "P2 Mantener", "P3 Subir de peso", "P4 Diabetes", "P5 Alergias", "P6 Presupuesto bajo (energía)", "Todos"]
+    validations:
+      required: true
+  - type: dropdown
+    id: dispositivo
+    attributes:
+      label: Dispositivo
+      options: ["Emulador (Pixel)", "Celular físico", "Ambos"]
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: "1. Registrar → Comida\n2. Buscar «arroz»\n3. …"
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Qué se esperaba
+    validations:
+      required: true
+  - type: textarea
+    id: obtenido
+    attributes:
+      label: Qué pasó
+      description: "Mensaje en pantalla, captura y, si la hay, la excepción de la salida de la API o de Visual Studio."
+    validations:
+      required: true
+  - type: dropdown
+    id: gravedad
+    attributes:
+      label: Gravedad
+      options: ["Alta: bloquea el flujo o la app se cierra", "Media: resultado incorrecto, hay forma de seguir", "Baja: texto, diseño o detalle visual"]
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "No pegues contraseñas, cadenas de conexión ni claves (JWT, Neon). Usa las cuentas de prueba de la hoja Perfiles."
