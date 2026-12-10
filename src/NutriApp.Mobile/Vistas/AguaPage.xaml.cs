@@ -11,9 +11,12 @@ public partial class AguaPage : PaginaBase
 {
     private bool _abrirCamaraAlAparecer = true;
 
+    private readonly RecordatoriosAguaViewModel _recordatorios = Servicio<RecordatoriosAguaViewModel>();
+
     public AguaPage() : base(CrearVm())
     {
         InitializeComponent();
+        TarjetaRecordatorios.BindingContext = _recordatorios;   // ACT-19
     }
 
     private static RegistrarViewModel CrearVm()
@@ -26,6 +29,14 @@ public partial class AguaPage : PaginaBase
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        try
+        {
+            await _recordatorios.AlAparecerAsync();   // ACT-19: lee la configuración guardada (una vez)
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"No se pudieron leer los recordatorios: {ex}");
+        }
         if (!_abrirCamaraAlAparecer)
             return;
         _abrirCamaraAlAparecer = false;

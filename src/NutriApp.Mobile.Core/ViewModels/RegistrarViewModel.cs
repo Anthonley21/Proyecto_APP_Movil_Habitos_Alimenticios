@@ -66,12 +66,14 @@ public sealed class RegistrarViewModel : VistaModeloBase
     private bool _verificando;
     private readonly IReconocedorEnvase? _reconocedor;
     private readonly ICamaraAgua? _camara;
+    private readonly IHuellaFoto _huellas;
     private ResultadoItem? _seleccionado;
 
     public RegistrarViewModel(ClienteNutriApp api, Func<DateTime>? ahora = null,
-        IReconocedorEnvase? reconocedor = null, ICamaraAgua? camara = null)
+        IReconocedorEnvase? reconocedor = null, ICamaraAgua? camara = null, IHuellaFoto? huellas = null)
     {
         _api = api;
+        _huellas = huellas ?? new HuellaBasica();
         _reconocedor = reconocedor;
         _camara = camara;
         _ahora = ahora ?? (() => DateTime.Now);
@@ -94,7 +96,7 @@ public sealed class RegistrarViewModel : VistaModeloBase
         CancelarComando = new Comando(() => Seleccionado = null);
         RegistrarComando = new ComandoAsync(RegistrarAsync, () => Seleccionado is not null, MostrarFalla);
         TomarFotoAguaComando = new ComandoAsync(TomarFotoAguaAsync, () => !Verificando, MostrarFalla);
-        ElegirFotoAguaComando = new ComandoAsync(() => VerificarAguaAsync(c => c.ElegirFotoAsync()), () => !Verificando, MostrarFalla);
+        ElegirFotoAguaComando = new ComandoAsync(() => VerificarAguaAsync(c => c.ElegirFotoAsync(), desdeGaleria: true), () => !Verificando, MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
     }
 
@@ -390,7 +392,7 @@ public sealed class RegistrarViewModel : VistaModeloBase
     /// ACT-18 · Foto → ¿hay un vaso, taza o botella? → se suma un vaso estándar. A la persona solo se le dice que se
     /// verificó que tomó agua, nunca una cantidad.
     /// </summary>
-    public async Task VerificarAguaAsync(Func<ICamaraAgua, Task<Stream?>> obtenerFoto)
+    public async Task VerificarAguaAsync(Func<ICamaraAgua, Task<Stream?>> obtenerFoto, bool desdeGaleria = false)
     {
         ErrorAgua = "";
         Confirmacion = "";
@@ -406,11 +408,28 @@ public sealed class RegistrarViewModel : VistaModeloBase
         Verificando = true;
         try
         {
-            ResultadoEnvase resultado;
-            IReadOnlyList<EtiquetaImagen> etiquetas;
+            byte[] archivo;
             await using (foto)
-                etiquetas = await _reconocedor.EtiquetarAsync(foto);
-            resultado = VerificacionAgua.Evaluar(etiquetas);
+            {
+                using var copia = new MemoryStream();
+                await foto.CopyToAsync(copia);
+                archivo = copia.ToArray();
+            }
+
+            // ACT-19: la misma foto no cuenta dos veces y una foto vieja de la galería no cuenta
+            var huella = await _huellas.CalcularAsync(archivo);
+            if (huella.FechaToma is { } tomada && DateOnly.FromDateTime(tomada.LocalDateTime) != DateOnly.FromDateTime(_ahora()))
+            {
+                ErrorAgua = desdeGaleria
+                    ? "Esa foto no es de hoy. Elige una foto que hayas tomado hoy o toma una nueva."
+                    : "La fecha de la foto no es la de hoy. Revisa la fecha y hora del celular.";
+                return;
+            }
+
+            IReadOnlyList<EtiquetaImagen> etiquetas;
+            using (var imagen = new MemoryStream(archivo))
+                etiquetas = await _reconocedor.EtiquetarAsync(imagen);
+            var resultado = VerificacionAgua.Evaluar(etiquetas);
             if (!resultado.Reconocido)
             {
                 ErrorAgua = resultado.OtraBebida is { } otra
@@ -419,7 +438,10 @@ public sealed class RegistrarViewModel : VistaModeloBase
                 return;
             }
 
-            var r = await _api.RegistrarAguaVerificadaAsync(VerificacionAgua.MlPorVaso);
+            var r = await _api.RegistrarAguaVerificadaAsync(VerificacionAgua.MlPorVaso, new HuellaFotoSolicitud(
+                huella.Sha256, huella.HashPerceptual, huella.FechaToma, huella.Marca, huella.Modelo,
+                huella.AnchoPx, huella.AltoPx, huella.TamanoBytes,
+                Math.Round((decimal)resultado.Confianza, 2), VerificacionAgua.ModeloAnalisis));
             if (r.Estado == 401)
                 return;
             if (!r.Exito)

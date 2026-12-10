@@ -192,13 +192,20 @@ public class RegistroProgresoTests
         }
     }
 
-    private static async Task<(Entorno E, RegistrarViewModel Vm)> RegistrarConFoto(IReconocedorEnvase rec, ICamaraAgua? camara = null)
+    private sealed class HuellaFalsa(DateTimeOffset? tomada) : IHuellaFoto
+    {
+        public Task<HuellaFoto> CalcularAsync(byte[] archivo) =>
+            Task.FromResult(new HuellaFoto(HuellaFoto.Sha256Hex(archivo), 0x1234, tomada, "Google", "Pixel", 1080, 1920, archivo.Length));
+    }
+
+    private static async Task<(Entorno E, RegistrarViewModel Vm)> RegistrarConFoto(IReconocedorEnvase rec, ICamaraAgua? camara = null,
+        IHuellaFoto? huellas = null)
     {
         var e = await new Entorno().ConSesionAsync();
         e.Servidor.Responder("GET", "api/registros", HttpStatusCode.OK, new RegistrosDiaRespuesta(Dia, 0, []));
         e.Servidor.Responder("GET", "api/agua", HttpStatusCode.OK, Agua(0));
         e.Servidor.Responder("GET", "api/perfil", HttpStatusCode.OK, Entorno.PerfilAna());
-        var vm = new RegistrarViewModel(e.Api, () => Mediodia, rec, camara ?? new CamaraFalsa());
+        var vm = new RegistrarViewModel(e.Api, () => Mediodia, rec, camara ?? new CamaraFalsa(), huellas);
         await vm.AlAparecerAsync();
         return (e, vm);
     }
@@ -232,6 +239,70 @@ public class RegistroProgresoTests
         await ((ComandoAsync)vm.TomarFotoAguaComando).EjecutarAsync();
         Assert.Equal("No pudimos reconocer un vaso, taza o botella en la foto. Toma otra con el envase solo, más cerca y bien iluminado.", vm.ErrorAgua);
         Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
+    }
+
+    // ACT-19 · La misma foto no cuenta dos veces; una foto vieja de la galería tampoco
+
+    [Fact]
+    public async Task Una_foto_de_la_galeria_que_no_es_de_hoy_no_cuenta()
+    {
+        var rec = new ReconocedorFalso(new EtiquetaImagen("Cup", 0.9));
+        var (e, vm) = await RegistrarConFoto(rec, huellas: new HuellaFalsa(new DateTimeOffset(Mediodia.AddDays(-1))));
+        await ((ComandoAsync)vm.ElegirFotoAguaComando).EjecutarAsync();
+        Assert.Equal("Esa foto no es de hoy. Elige una foto que hayas tomado hoy o toma una nueva.", vm.ErrorAgua);
+        Assert.Equal(0, rec.Llamadas);   // ni siquiera se analiza
+        Assert.DoesNotContain(e.Servidor.Peticiones, p => p.Metodo == "POST");
+    }
+
+    [Fact]
+    public async Task Se_envia_la_huella_de_la_foto_y_no_la_imagen()
+    {
+        var (e, vm) = await RegistrarConFoto(new ReconocedorFalso(new EtiquetaImagen("Cup", 0.876)),
+            huellas: new HuellaFalsa(new DateTimeOffset(Mediodia.AddMinutes(-1))));
+        e.Servidor.Responder("POST", "api/agua", HttpStatusCode.Created,
+            new RegistroAguaRespuesta(4, Mediodia.ToUniversalTime(), 250, "foto", "confirmado"));
+        await ((ComandoAsync)vm.ElegirFotoAguaComando).EjecutarAsync();
+
+        var post = Assert.Single(e.Servidor.Peticiones, p => p.Metodo == "POST");
+        Assert.Contains($"\"sha256\":\"{HuellaFoto.Sha256Hex([1, 2, 3])}\"", post.Cuerpo);
+        Assert.Contains("\"confianza\":0.88", post.Cuerpo);
+        Assert.Contains("\"hashPerceptual\":4660", post.Cuerpo);
+        Assert.StartsWith("Listo: verificamos que tomaste agua", vm.Confirmacion);
+    }
+
+    [Fact]
+    public async Task Si_la_API_dice_que_la_foto_es_repetida_se_explica()
+    {
+        var (e, vm) = await RegistrarConFoto(new ReconocedorFalso(new EtiquetaImagen("Cup", 0.9)));
+        e.Servidor.Responder("POST", "api/agua", HttpStatusCode.Conflict, new
+        {
+            title = "Foto repetida", status = 409,
+            detail = "Ya usaste esta foto para registrar agua. Toma una foto nueva de tu vaso con agua.",
+        });
+        await ((ComandoAsync)vm.ElegirFotoAguaComando).EjecutarAsync();
+        Assert.Equal("Ya usaste esta foto para registrar agua. Toma una foto nueva de tu vaso con agua.", vm.ErrorAgua);
+        Assert.Equal("", vm.Confirmacion);
+    }
+
+    [Fact]
+    public void El_dhash_marca_si_cada_pixel_es_mas_claro_que_el_de_su_derecha()
+    {
+        // cada fila baja de brillo hacia la derecha → los 64 bits en 1
+        var bajando = Enumerable.Range(0, 72).Select(i => 255 - (i % 9) * 20).ToArray();
+        Assert.Equal(-1L, HuellaFoto.DHash(bajando));
+        var subiendo = Enumerable.Range(0, 72).Select(i => (i % 9) * 20).ToArray();
+        Assert.Equal(0L, HuellaFoto.DHash(subiendo));
+    }
+
+    [Theory]
+    [InlineData("2026:12:10 12:41:05", true)]
+    [InlineData("", false)]
+    [InlineData("0000:00:00 00:00:00", false)]
+    public void La_fecha_del_EXIF_se_lee_con_la_zona_del_telefono(string valor, bool hay)
+    {
+        var f = HuellaFoto.LeerFechaExif(valor, TimeSpan.FromHours(-5));
+        Assert.Equal(hay, f is not null);
+        if (hay) Assert.Equal(new DateTimeOffset(2026, 12, 10, 12, 41, 5, TimeSpan.FromHours(-5)), f);
     }
 
     [Fact]

@@ -31,11 +31,15 @@
 		<ApplicationTitle>NutriApp</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>com.companyname.nutriapp.mobile</ApplicationId>
+		<ApplicationId>ec.edu.espe.nutriapp</ApplicationId>
 
-		<!-- Versions -->
-		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-		<ApplicationVersion>1</ApplicationVersion>
+		<!-- Versions (ACT-19: versión que se entrega en el Hito 4) -->
+		<ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+		<ApplicationVersion>4</ApplicationVersion>
+
+		<!-- ACT-19: el cliente HTTP usa System.Text.Json por reflexión. En Release el recorte (trimming) la apaga por
+		     defecto y la app fallaría al leer cualquier respuesta de la API; se deja encendida. -->
+		<JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -68,6 +72,22 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
 	</ItemGroup>
+
+	<!-- ACT-19: APK de Release para el Hito 4 (scripts/generar-apk.ps1).
+	     Un solo .apk para celulares (arm64) y emuladores (x64). Se firma con la llave de NutriApp si existe la variable
+	     NUTRIAPP_KEYSTORE (ruta al .keystore, FUERA del repo) y la contraseña está en NUTRIAPP_KEY_PASS; si no, .NET lo
+	     firma con la llave de depuración (se instala igual). La llave y su contraseña nunca van a git. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<AndroidPackageFormat>apk</AndroidPackageFormat>
+		<RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' and '$(NUTRIAPP_KEYSTORE)' != ''">
+		<AndroidKeyStore>true</AndroidKeyStore>
+		<AndroidSigningKeyStore>$(NUTRIAPP_KEYSTORE)</AndroidSigningKeyStore>
+		<AndroidSigningKeyAlias>nutriapp</AndroidSigningKeyAlias>
+		<AndroidSigningKeyPass>env:NUTRIAPP_KEY_PASS</AndroidSigningKeyPass>
+		<AndroidSigningStorePass>env:NUTRIAPP_KEY_PASS</AndroidSigningStorePass>
+	</PropertyGroup>
 
 	<!-- ACT-18: reconocimiento del envase del agua en el teléfono (Google ML Kit con un modelo ya entrenado que va en
 	     Resources/Raw/modelo_envases.tflite: MobileNetV2 de los ejemplos oficiales de ML Kit, Apache 2.0) -->

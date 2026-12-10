@@ -39,6 +39,15 @@ public sealed class CamaraAgua : ICamaraAgua
 }
 
 /// <summary>Donde no hay modelo de reconocimiento (Windows): la app avisa y no registra nada.</summary>
+/// <summary>ACT-19 · Donde no hay avisos del celular (Windows): la tarjeta de recordatorios lo dice.</summary>
+public sealed class AvisosNoDisponibles : IAvisosAgua
+{
+    public bool Disponible => false;
+    public Task<bool> PedirPermisoAsync() => Task.FromResult(false);
+    public void Programar(TimeOnly inicio, TimeOnly fin, int intervaloMin) { }
+    public void Cancelar() { }
+}
+
 public sealed class ReconocedorNoDisponible : IReconocedorEnvase
 {
     public bool Disponible => false;

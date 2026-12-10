@@ -45,11 +45,17 @@ public static class MauiProgram
         servicios.AddSingleton<ICamaraAgua, CamaraAgua>();
 #if ANDROID
         servicios.AddSingleton<IReconocedorEnvase, ReconocedorEnvaseMlKit>();
+        servicios.AddSingleton<IAvisosAgua, AvisosAguaAndroid>();   // ACT-19: recordatorios de agua
+        servicios.AddSingleton<IHuellaFoto, HuellaFotoAndroid>();   // ACT-19: la misma foto no cuenta dos veces
 #else
         servicios.AddSingleton<IReconocedorEnvase, ReconocedorNoDisponible>();
+        servicios.AddSingleton<IAvisosAgua, AvisosNoDisponibles>();
+        servicios.AddSingleton<IHuellaFoto, HuellaBasica>();
 #endif
+        servicios.AddTransient<RecordatoriosAguaViewModel>(sp => new RecordatoriosAguaViewModel(
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<IAvisosAgua>()));
         servicios.AddTransient<RegistrarViewModel>(sp => new RegistrarViewModel(sp.GetRequiredService<ClienteNutriApp>(), null,
-            sp.GetRequiredService<IReconocedorEnvase>(), sp.GetRequiredService<ICamaraAgua>()));
+            sp.GetRequiredService<IReconocedorEnvase>(), sp.GetRequiredService<ICamaraAgua>(), sp.GetRequiredService<IHuellaFoto>()));
         servicios.AddTransient<ProgresoViewModel>();
         servicios.AddTransient<RegistroPage>();
         servicios.AddTransient<LoginPage>();

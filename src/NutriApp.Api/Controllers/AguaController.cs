@@ -80,10 +80,22 @@ public sealed class AguaController(NutriAppDbContext db, IProveedorCatalogo prov
         var dia = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(cuando, Reloj.LocalTimeZone).DateTime);
         if (dia < Hoy.AddDays(-DiasHaciaAtras))
             ModelState.AddModelError(nameof(s.FechaHora), $"La fecha no puede ser de hace más de {DiasHaciaAtras} días.");
+        // ACT-19: la foto tiene que ser de hoy (una foto vieja de la galería no cuenta)
+        if (s.Foto?.FechaToma is { } tomada)
+        {
+            var diaFoto = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(tomada, Reloj.LocalTimeZone).DateTime);
+            if (diaFoto != Hoy || tomada > ahora.AddMinutes(5))
+                ModelState.AddModelError("Foto", "Esa foto no es de hoy. Toma una foto nueva de tu vaso con agua.");
+        }
         if (!ModelState.IsValid) return ValidationProblem(ModelState);
 
         var (datos, error) = await CargarPerfil(ct);
         if (error is not null) return error;
+
+        byte[]? sha = s.Foto is null ? null : Convert.FromHexString(s.Foto.Sha256!);
+        if (s.Foto is not null && await FotoRepetida(datos!.Perfil.Id, sha!, s.Foto, ct))
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: "Foto repetida",
+                detail: "Ya usaste esta foto para registrar agua. Toma una foto nueva de tu vaso con agua.");
 
         var r = new RegistroAgua
         {
@@ -91,9 +103,50 @@ public sealed class AguaController(NutriAppDbContext db, IProveedorCatalogo prov
             Origen = s.VerificadoConFoto == true ? OrigenAgua.Foto : OrigenAgua.Manual,
             Estado = EstadoRegistroAgua.Confirmado, CreadoEn = ahora.UtcDateTime,
         };
+        if (s.Foto is { } f)
+        {
+            r.Origen = OrigenAgua.Foto;
+            r.Foto = new FotoAgua
+            {
+                PerfilId = datos!.Perfil.Id, HashSha256 = sha!, HashPerceptual = f.HashPerceptual ?? 0,
+                // Sin EXIF (capturas): la hora de llegada; así se cumple el índice único (perfil, fecha de toma)
+                FechaTomaExif = (f.FechaToma ?? ahora).UtcDateTime,
+                MarcaDispositivo = f.Marca, ModeloDispositivo = f.Modelo,
+                AnchoPx = f.AnchoPx, AltoPx = f.AltoPx, TamanoBytes = f.TamanoBytes, RecibidaEn = ahora.UtcDateTime,
+                EsAgua = true, Confianza = f.Confianza is { } c ? Math.Round(c, 2) : null,
+                ModeloAnalisis = f.ModeloAnalisis, AnalizadaEn = ahora.UtcDateTime,
+            };
+        }
         Db.RegistrosAgua.Add(r);
         await Db.SaveChangesAsync(ct);
         return CreatedAtAction(nameof(Dia), new { fecha = dia.ToString("yyyy-MM-dd") }, Mapear(r));
+    }
+
+    /// <summary>Distancia máxima (bits distintos de 64) para considerar dos fotos sin EXIF la misma imagen.</summary>
+    internal const int DistanciaMaximaPerceptual = 4;
+
+    /// <summary>
+    /// ACT-19 · ¿Esta persona ya usó esta foto? El mismo archivo (SHA-256), otra foto con la misma fecha de toma del
+    /// EXIF, o, si la foto no trae fecha (captura o imagen guardada otra vez), una imagen casi igual (hash perceptual).
+    /// El hash perceptual solo se compara sin EXIF: dos fotos reales del mismo vaso en la misma mesa se parecen mucho
+    /// y no deben rechazarse.
+    /// </summary>
+    private async Task<bool> FotoRepetida(int perfilId, byte[] sha, HuellaFotoSolicitud f, CancellationToken ct)
+    {
+        var previas = await Db.FotosAgua.AsNoTracking().Where(x => x.PerfilId == perfilId)
+            .Select(x => new { x.HashSha256, x.HashPerceptual, x.FechaTomaExif }).ToListAsync(ct);
+        var fecha = f.FechaToma?.UtcDateTime;
+        foreach (var p in previas)
+        {
+            if (p.HashSha256.SequenceEqual(sha))
+                return true;
+            if (fecha is { } d && p.FechaTomaExif == d)
+                return true;
+            if (fecha is null && f.HashPerceptual is { } h && h != 0 && p.HashPerceptual != 0 &&
+                System.Numerics.BitOperations.PopCount((ulong)(h ^ p.HashPerceptual)) <= DistanciaMaximaPerceptual)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Borra un registro de agua propio (si tenía foto, la foto también).</summary>

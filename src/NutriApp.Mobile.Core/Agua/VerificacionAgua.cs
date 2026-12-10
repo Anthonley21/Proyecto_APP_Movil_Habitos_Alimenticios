@@ -44,6 +44,9 @@ public sealed record ResultadoEnvase(bool Reconocido, string? Envase, string? Et
 public static class VerificacionAgua
 {
     public const int MlPorVaso = 250;
+
+    /// <summary>Modelo que reconoce el envase (se guarda con la huella de la foto, para auditar).</summary>
+    public const string ModeloAnalisis = "ML Kit · MobileNetV2 (631 clases)";
     public const double ConfianzaMinima = 0.35;
 
     /// <summary>

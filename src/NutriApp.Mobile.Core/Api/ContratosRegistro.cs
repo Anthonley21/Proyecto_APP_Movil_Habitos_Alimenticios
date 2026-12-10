@@ -75,7 +75,13 @@ public sealed record AguaDiaRespuesta(
     IReadOnlyList<TomaAguaRespuesta> TomasAntesDeComer,
     IReadOnlyList<AvisoSaludRespuesta> Avisos);
 
-public sealed record RegistroAguaSolicitud(int CantidadMl, DateTimeOffset? FechaHora = null, bool? VerificadoConFoto = null);
+public sealed record RegistroAguaSolicitud(int CantidadMl, DateTimeOffset? FechaHora = null, bool? VerificadoConFoto = null,
+    HuellaFotoSolicitud? Foto = null);
+
+/// <summary>ACT-19 · Huella de la foto (la imagen no se envía): la API no acepta la misma foto dos veces.</summary>
+public sealed record HuellaFotoSolicitud(
+    string Sha256, long? HashPerceptual, DateTimeOffset? FechaToma, string? Marca, string? Modelo,
+    int AnchoPx, int AltoPx, int TamanoBytes, decimal? Confianza, string? ModeloAnalisis);
 
 // ---------------------------------------------------------------- Peso
 
@@ -123,3 +129,13 @@ public sealed record ProgresoPeriodoRespuesta(
     double? PromedioKcal,
     IReadOnlyList<DiaProgresoRespuesta> Dias,
     IReadOnlyList<PesoRespuesta> Pesos);
+
+// ---------- ACT-19 · Recordatorios de agua (GET/PUT api/agua/recordatorios, ya existían en la API desde ACT-12) ----------
+
+public sealed record RecordatorioAguaSolicitud(
+    bool Activo, TimeOnly HoraInicio, TimeOnly HoraFin, int IntervaloMin,
+    TimeOnly HoraDesayuno, TimeOnly HoraAlmuerzo, TimeOnly HoraCena);
+
+public sealed record RecordatorioAguaRespuesta(
+    bool Activo, TimeOnly HoraInicio, TimeOnly HoraFin, int IntervaloMin,
+    TimeOnly HoraDesayuno, TimeOnly HoraAlmuerzo, TimeOnly HoraCena, bool Guardado);
