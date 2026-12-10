@@ -30,6 +30,9 @@ internal static class ConfiguracionModelo
                 // ACT-07.3: listas cerradas (antes texto libre)
                 t.HasCheckConstraint("CK_Alimentos_CalidadAzucar", @"""CalidadAzucar"" IN ('alta','media','estimada','sin dato')");
                 t.HasCheckConstraint("CK_Alimentos_CalidadIG", @"""CalidadIG"" IN ('alta','media','baja','no aplica','sin dato')");
+                // ACT-16 · Foto del alimento: solo https, y si hay foto tiene que haber crédito (licencia libre)
+                t.HasCheckConstraint("CK_Alimentos_ImagenUrl", @"""ImagenUrl"" IS NULL OR ""ImagenUrl"" LIKE 'https://%'");
+                t.HasCheckConstraint("CK_Alimentos_ImagenCredito", @"(""ImagenUrl"" IS NULL) = (""ImagenCredito"" IS NULL)");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -59,6 +62,9 @@ internal static class ConfiguracionModelo
             e.Property(x => x.CalidadAzucar).HasMaxLength(20);
             e.Property(x => x.CalidadIG).HasMaxLength(20);
             e.Property(x => x.NotaLimpieza).HasColumnType("text");
+            e.Property(x => x.ImagenUrl).HasColumnType("text");             // ACT-16
+            e.Property(x => x.ImagenCredito).HasMaxLength(300);
+            e.Property(x => x.ImagenFuenteUrl).HasColumnType("text");
             e.HasIndex(x => x.GrupoCodigo);
             e.HasOne(x => x.Grupo).WithMany().HasForeignKey(x => x.GrupoCodigo).OnDelete(DeleteBehavior.Restrict);
             // ACT-07.3: la fuente es un catálogo (antes el mismo texto en 997 filas). Nula solo mientras se migra una

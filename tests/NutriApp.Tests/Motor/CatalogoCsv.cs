@@ -39,6 +39,9 @@ public static class CatalogoCsv
             AzucaresG = Dn(f["AzucaresG"]), SodioMg = Dn(f["SodioMg"]), IndiceGlucemico = In(f["IndiceGlucemico"]),
             EsProductoDeMarca = B(f["EsProductoDeMarca"]), AptoMotor = B(f["AptoMotor"]),
             CalidadAzucar = f["CalidadAzucar"], CalidadIG = f["CalidadIG"], FuenteId = In(f["FuenteId"]),
+            // ACT-16 · foto del alimento (columnas nuevas; por ahora vacías)
+            ImagenUrl = Txt(f.GetValueOrDefault("ImagenUrl", "")), ImagenCredito = Txt(f.GetValueOrDefault("ImagenCredito", "")),
+            ImagenFuenteUrl = Txt(f.GetValueOrDefault("ImagenFuenteUrl", "")),
         }).ToList();
         var porciones = T("Porciones").Select(f => new Porcion
         {

@@ -39,13 +39,13 @@ public sealed class ParametrosImagenes
 /// <param name="Tipo">"foto" o "icono"</param>
 /// <param name="Icono">Siempre: el ícono del grupo (también para mostrar mientras carga la foto o si no carga)</param>
 /// <param name="Url">Solo con foto</param>
-/// <param name="Fuente">Solo con foto: el sitio de la receta, para el crédito</param>
-/// <param name="FuenteUrl">Solo con foto: la página de la receta</param>
+/// <param name="Fuente">Solo con foto: el crédito (el sitio de la receta, o autor · licencia · sitio de la foto del alimento)</param>
+/// <param name="FuenteUrl">Solo con foto: la página de la receta o de la foto</param>
 public sealed record ImagenCatalogo(string Tipo, string Icono, string? Url, string? Fuente, string? FuenteUrl);
 
 /// <summary>
-/// ACT-12 - 12.1 · Imagen de un alimento, plato o combinación. Los alimentos no tienen foto en las fuentes: se usa
-/// el ícono de su grupo. Los platos usan la foto de su receta solo si es una dirección http(s) de un sitio conocido
+/// ACT-12 - 12.1 · Imagen de un alimento, plato o combinación. ACT-16: los alimentos llevan su foto referencial si la
+/// tienen (tabla Alimentos, Wikipedia con licencia libre); si no, el ícono de su grupo. Los platos usan la foto de su receta solo si es una dirección http(s) de un sitio conocido
 /// (hay 2 recetas cuya "foto" es un marcador vacío de la página); si no, el ícono de su grupo.
 /// </summary>
 public static class Imagenes
@@ -74,11 +74,27 @@ public static class Imagenes
         return new ImagenCatalogo(Icono, icono, null, null, null);
     }
 
+    /// <summary>
+    /// ACT-16 · Imagen de un alimento: su foto si tiene una dirección https y crédito; si no, el ícono de su grupo.
+    /// El ícono va siempre (para mostrarlo mientras carga la foto o si no carga).
+    /// </summary>
+    public static ImagenCatalogo DeAlimento(AlimentoMotor? a, string? grupo = null, ParametrosImagenes? parametros = null)
+    {
+        var icono = IconoDe(grupo ?? a?.Grupo, parametros);
+        if (a?.Foto is { } f
+            && Uri.TryCreate(f.Url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            && !string.IsNullOrWhiteSpace(f.Credito))
+            return new ImagenCatalogo(Foto, icono, uri.ToString(), f.Credito, f.FuenteUrl);
+        return new ImagenCatalogo(Icono, icono, null, null, null);
+    }
+
     /// <summary>Imagen de un candidato del motor (alimento, plato o combinación).</summary>
     public static ImagenCatalogo De(Candidato c, CatalogoMotor catalogo, ParametrosImagenes? parametros = null)
     {
         if (c.Tipo == TipoCandidato.Plato && catalogo.Plato(c.Id) is { } pl)
             return De(pl.GrupoPrincipal, pl.Datos?.ImagenUrl, pl.Datos?.Url, parametros);
-        return De(c.Grupo, parametros: parametros);   // alimento o combinación (el grupo de la base)
+        // alimento, o combinación: la foto de su base (el grupo de la tarjeta es el de la base)
+        var id = c.Tipo == TipoCandidato.Combinacion && c.Componentes is { Count: > 0 } partes ? partes[0].Id : c.Id;
+        return DeAlimento(catalogo.Alimento(id), c.Grupo, parametros);
     }
 }

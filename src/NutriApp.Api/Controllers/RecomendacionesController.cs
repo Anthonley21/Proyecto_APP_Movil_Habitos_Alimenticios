@@ -42,7 +42,7 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
 
         var comidas = ctx!.Comidas
             .Select(c => FiltroReglas.FiltrarComida(ctx.Datos.Catalogo, ctx.Datos.Filtro, c))
-            .Select(c => Mapear(c, limite))
+            .Select(c => Mapear(c, limite, ctx.Datos.Catalogo))
             .ToList();
         return Ok(new CandidatosRespuesta(ctx.Requerimiento.KcalDia, ctx.Datos.Restricciones, comidas));
     }
@@ -315,8 +315,10 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             a.Posicion, TipoTexto(c.Tipo), c.Id, c.Nombre, c.Cantidad, c.Gramos, c.Kcal,
             Math.Round(c.Kcal / comida.MetaKcal * 100, 1), c.ProteinaG, c.CarbohidratosG, c.GrasaG,
             a.Grupo, a.NombreGrupo, a.Similitud,
-            imagen.Url,   // ACT-12 - 12.1: solo una foto válida (antes, también los marcadores vacíos de la página)
-            Componentes(c),
+            // ACT-12 - 12.1: solo una foto válida. ACT-16: ImagenUrl sigue siendo solo la de los platos (así lo documenta el
+            // contrato); la foto de un alimento va en Imagen.
+            c.Tipo == TipoCandidato.Plato ? imagen.Url : null,
+            Componentes(c, d.Catalogo),
             Mapear(Explicador.Explicar(a, comida, d.Filtro, d.Catalogo)),
             Mapear(imagen),
             a.ElegidaHaceDias);
@@ -333,12 +335,12 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             Math.Round(a.Candidato.Kcal / c.MetaKcal * 100, 1),
             a.Candidato.ProteinaG, a.Candidato.CarbohidratosG, a.Candidato.GrasaG,
             a.Candidato.AzucaresG, a.Candidato.SodioMg, a.Candidato.IndiceGlucemico, a.Candidato.Reglas,
-            Componentes(a.Candidato),
+            Componentes(a.Candidato, d.Catalogo),
             Mapear(Explicador.Explicar(a, c, d.Filtro, d.Catalogo)),
             Mapear(Imagenes.De(a.Candidato, d.Catalogo)),
             a.ElegidaHaceDias)).ToList());
 
-    private static CandidatosComidaRespuesta Mapear(CandidatosComida c, int limite) => new(
+    private static CandidatosComidaRespuesta Mapear(CandidatosComida c, int limite, CatalogoMotor catalogo) => new(
         c.TipoComidaId, c.Comida, c.MetaKcal, Math.Round(c.ToleranciaAplicada * 100, 0), c.MinKcal, c.MaxKcal,
         c.Candidatos.Count, c.Suficiente, c.Aviso,
         c.Descartes.Where(d => d.Value > 0).ToDictionary(d => d.Key, d => d.Value),
@@ -347,5 +349,5 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
             x.Id, x.Nombre, x.Cantidad, x.Gramos, x.Kcal,
             Math.Round(x.Kcal / c.MetaKcal * 100, 1),
             x.ProteinaG, x.CarbohidratosG, x.GrasaG, x.AzucaresG, x.SodioMg, x.IndiceGlucemico,
-            x.Reglas, Componentes(x))).ToList());
+            x.Reglas, Componentes(x, catalogo))).ToList());
 }

@@ -74,7 +74,7 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
                     : Advertencias.Para(cat.Alimento(r.Id)!, filtro, cat)),
                 Mapear(r.Tipo == TipoCandidato.Plato && cat.Plato(r.Id) is { } pl
                     ? Imagenes.De(pl.GrupoPrincipal, pl.Datos?.ImagenUrl, pl.Datos?.Url)
-                    : Imagenes.De(r.Grupo)))).ToList()));
+                    : Imagenes.DeAlimento(cat.Alimento(r.Id), r.Grupo)))).ToList()));   // ACT-16: foto del alimento
     }
 
     /// <summary>Grupos de alimentos con cuántos alimentos y platos tiene cada uno (para filtrar el buscador).</summary>
@@ -110,7 +110,7 @@ public sealed class AlimentosController(NutriAppDbContext db, IProveedorCatalogo
             a.IndiceGlucemico, a.CategoriaIG, a.EsProductoDeMarca, r.Recomendable,
             Nombres(a.Alergenos, cat), a.TiposComida.Order().Select(NombreComida).ToList(),
             Mapear(Advertencias.Para(a, filtro, cat)),
-            Mapear(Imagenes.De(a.Grupo))));
+            Mapear(Imagenes.DeAlimento(a))));   // ACT-16: foto del alimento o ícono
     }
 
     /// <summary>Detalle de un plato: nutrientes por porción, ingredientes, tiempo, dificultad, foto y advertencias.</summary>

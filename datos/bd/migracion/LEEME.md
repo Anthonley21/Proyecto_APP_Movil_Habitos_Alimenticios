@@ -20,3 +20,14 @@ recordatorios de agua con las horas de comida 07:00, 12:30 y 19:00.
 Para una base **nueva y vacía** no hace falta nada de esto: `dotnet ef database update` y después
 `dotnet run --project src/NutriApp.Api -- cargar-datos "$PWD\datos\bd"` (o `datos/bd/cargar_catalogo.sql`) con los CSV ya
 normalizados.
+
+## ACT-16 · Campo de foto de los alimentos (después de lo anterior)
+
+| # | Qué | Cómo |
+|---|---|---|
+| 1 | Respaldo | Neon → Branches → crear `respaldo-imagenes` desde la rama principal |
+| 2 | Migración `ImagenesAlimentos` | `dotnet ef database update --project src/NutriApp.Infrastructure --startup-project src/NutriApp.Api`. Agrega 3 columnas vacías a `Alimentos` (`ImagenUrl`, `ImagenCredito`, `ImagenFuenteUrl`) y 2 reglas CHECK |
+| 3 | API | Reiniciar la API: lee el catálogo una vez al arrancar |
+
+No borra ni cambia datos: las columnas quedan vacías y la app sigue mostrando el ícono del grupo. Las fotos se cargan en una
+entrega posterior.
