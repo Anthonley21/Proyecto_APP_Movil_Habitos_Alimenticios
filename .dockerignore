@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/.vs
+.git
+.github
+src/NutriApp.Mobile
+src/NutriApp.Mobile.Core
+tests
+datos
+docs
+herramientas
+*.zip
+**/secrets.json

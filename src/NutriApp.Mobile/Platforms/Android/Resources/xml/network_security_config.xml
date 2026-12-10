@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ACT-13 · En desarrollo la API corre en la PC por HTTP (http://10.0.2.2:5222 desde el emulador).
-     Solo se permite HTTP sin cifrar hacia la PC; todo lo demás exige HTTPS. -->
+<!-- ACT-13 · En desarrollo la API corre en la PC por HTTP. Solo se permite HTTP sin cifrar hacia la PC; todo lo demás
+     exige HTTPS.
+     · 10.0.2.2: la PC vista desde el emulador.
+     · localhost: la PC vista desde un celular por cable USB (adb reverse tcp:5222 tcp:5222).
+     · ACT-17 · Celular por Wi-Fi: la IP de la PC (la misma de ConfiguracionApi.IpPcWifi). -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
         <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">192.168.1.20</domain>
     </domain-config>
 </network-security-config>
