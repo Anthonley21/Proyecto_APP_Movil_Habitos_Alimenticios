@@ -184,12 +184,15 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
         var registros = new List<RegistroComida>();
         if (c.Componentes is { Count: > 0 } partes)
         {
-            foreach (var parte in partes)
-            {
-                var alimento = ctx.Datos.Catalogo.Alimento(parte.Id)!;
-                registros.Add(NuevoRegistro(perfilId, dia, comida.TipoComidaId, rec, alimentoId: parte.Id, platoId: null,
-                    parte.Gramos, CalculoConsumo.DeAlimento(alimento, parte.Gramos), ahora));
-            }
+            // ACT-18 (issue #19): los gramos de cada parte van redondeados, así que su energía sumada puede diferir en
+            // 1-2 kcal de la de la opción. Se reparten proporcionalmente para que los registros sumen lo mismo que la
+            // tarjeta que la persona eligió.
+            var consumos = partes.Select(parte => (parte,
+                n: CalculoConsumo.DeAlimento(ctx.Datos.Catalogo.Alimento(parte.Id)!, parte.Gramos))).ToList();
+            var kcalPartes = KcalEnteras(consumos.Select(x => x.n.Kcal).ToList(), c.Kcal);
+            for (int i = 0; i < consumos.Count; i++)
+                registros.Add(NuevoRegistro(perfilId, dia, comida.TipoComidaId, rec, alimentoId: consumos[i].parte.Id,
+                    platoId: null, consumos[i].parte.Gramos, consumos[i].n with { Kcal = kcalPartes[i] }, ahora));
         }
         else
         {
@@ -275,6 +278,20 @@ public sealed class RecomendacionesController(NutriAppDbContext db, IProveedorCa
     private static AlternativasComida Ordenar(Contexto ctx, RequerimientoComida c) =>
         RankingCoseno.Ordenar(FiltroReglas.FiltrarComida(ctx.Datos.Catalogo, ctx.Datos.Filtro, c), c,
             ctx.Datos.Filtro, ctx.Datos.Catalogo, recientes: ctx.Recientes);
+
+    /// <summary>ACT-18 (issue #19): reparte el total redondeado (337) entre las partes en kcal enteras, en proporción a
+    /// su energía y con el método del mayor resto, para que la lista (241 + 96) sume lo mismo que la tarjeta.</summary>
+    public static List<double> KcalEnteras(IReadOnlyList<double> partes, double total)
+    {
+        var objetivo = Math.Round(total, MidpointRounding.AwayFromZero);
+        var suma = partes.Sum();
+        var exactas = partes.Select(k => suma > 0 ? k / suma * objetivo : objetivo / partes.Count).ToList();
+        var r = exactas.Select(Math.Floor).ToList();
+        var falta = (int)(objetivo - r.Sum());
+        foreach (var i in Enumerable.Range(0, r.Count).OrderByDescending(i => exactas[i] - r[i]).Take(Math.Max(0, falta)))
+            r[i] += 1;
+        return r;
+    }
 
     private static RegistroComida NuevoRegistro(int perfilId, DateOnly dia, int tipoComidaId, Recomendacion rec,
         int? alimentoId, int? platoId, double gramos, Nutrientes n, DateTime ahora) => new()

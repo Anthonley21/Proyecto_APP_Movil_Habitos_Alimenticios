@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
+using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
 
@@ -39,8 +40,9 @@ public sealed record RegistroItem(int Id, string Titulo, string Detalle, string 
 /// ACT-16 · Pestaña Registrar (pantalla 11 del prototipo). Dos partes:
 ///  • Comida: elige la comida del día, busca el alimento o plato (GET /api/alimentos), elige cuántas porciones y lo
 ///    registra (POST /api/registros). Abajo, lo registrado hoy, con borrar.
-///  • Agua: suma un vaso, una taza, una botella o los ml que escribas (POST /api/agua) y ve cuánto lleva de su meta.
-///    El registro con foto se mantiene en el diseño, pero queda para después (falta el modelo que estima los ml).
+///  • Agua (ACT-18): toma una foto del vaso, taza o botella. Un modelo ya entrenado que corre en el teléfono (ML Kit)
+///    verifica que hay un envase y se registra la cantidad estándar de un vaso (250 ml, ver <see cref="VerificacionAgua"/>).
+///    No se escribe ni se muestra cuánta agua: solo que se verificó que la tomó, y cuántos vasos lleva de su meta.
 ///  • Peso: el peso de hoy (POST /api/peso). Uno por día; con él se calibra la meta (ACT-12 - 08.1). El historial se ve
 ///    en Progreso.
 /// </summary>
@@ -59,13 +61,19 @@ public sealed class RegistrarViewModel : VistaModeloBase
     private bool _sinPerfil;
     private string _pesoTexto = "", _pesoActual = "", _mensajePeso = "", _errorPeso = "";
     private string _texto = "", _mensajeBusqueda = "", _confirmacion = "", _kcalHoy = "", _kcalASumar = "";
-    private string _aguaConsumida = "", _aguaMeta = "", _aguaExplicacion = "", _aguaPersonalizada = "", _errorAgua = "";
+    private string _aguaConsumida = "", _aguaMeta = "", _aguaExplicacion = "", _errorAgua = "";
     private double _progresoAgua;
+    private bool _verificando;
+    private readonly IReconocedorEnvase? _reconocedor;
+    private readonly ICamaraAgua? _camara;
     private ResultadoItem? _seleccionado;
 
-    public RegistrarViewModel(ClienteNutriApp api, Func<DateTime>? ahora = null)
+    public RegistrarViewModel(ClienteNutriApp api, Func<DateTime>? ahora = null,
+        IReconocedorEnvase? reconocedor = null, ICamaraAgua? camara = null)
     {
         _api = api;
+        _reconocedor = reconocedor;
+        _camara = camara;
         _ahora = ahora ?? (() => DateTime.Now);
 
         foreach (var (c, t) in new[] { ("desayuno", "Desayuno"), ("almuerzo", "Almuerzo"), ("merienda", "Merienda"), ("cena", "Cena") })
@@ -85,8 +93,8 @@ public sealed class RegistrarViewModel : VistaModeloBase
         SeleccionarComando = new Comando(p => Seleccionado = p as ResultadoItem);
         CancelarComando = new Comando(() => Seleccionado = null);
         RegistrarComando = new ComandoAsync(RegistrarAsync, () => Seleccionado is not null, MostrarFalla);
-        SumarAguaComando = new ComandoAsync(p => SumarAguaAsync(Convert.ToInt32(p, CultureInfo.InvariantCulture)), alFallar: MostrarFalla);
-        SumarAguaPersonalizadaComando = new ComandoAsync(SumarAguaPersonalizadaAsync, alFallar: MostrarFalla);
+        TomarFotoAguaComando = new ComandoAsync(TomarFotoAguaAsync, () => !Verificando, MostrarFalla);
+        ElegirFotoAguaComando = new ComandoAsync(() => VerificarAguaAsync(c => c.ElegirFotoAsync()), () => !Verificando, MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
     }
 
@@ -99,6 +107,7 @@ public sealed class RegistrarViewModel : VistaModeloBase
         set
         {
             if (!SetProperty(ref _modo, value)) return;
+            Confirmacion = "";   // ACT-18: el aviso de una pestaña no se queda en otra
             OnPropertyChanged(nameof(EsComida));
             OnPropertyChanged(nameof(EsAgua));
             OnPropertyChanged(nameof(EsPeso));
@@ -167,9 +176,9 @@ public sealed class RegistrarViewModel : VistaModeloBase
 
     // ---------------------------------------------------------------- agua
 
-    /// <summary>"750 ml"</summary>
+    /// <summary>"3 vasos" (verificados hoy)</summary>
     public string AguaConsumida { get => _aguaConsumida; private set => SetProperty(ref _aguaConsumida, value); }
-    /// <summary>"de 2.000 ml"</summary>
+    /// <summary>"de 7 vasos"</summary>
     public string AguaMeta { get => _aguaMeta; private set => SetProperty(ref _aguaMeta, value); }
     public double ProgresoAgua { get => _progresoAgua; private set => SetProperty(ref _progresoAgua, value); }
     /// <summary>De dónde sale la meta (EFSA, actividad o el médico).</summary>
@@ -181,8 +190,6 @@ public sealed class RegistrarViewModel : VistaModeloBase
     public bool HayTomas => TomasAntesDeComer.Count > 0;
     public ObservableCollection<RegistroItem> AguaHoy { get; } = [];
     public bool HayAguaHoy => AguaHoy.Count > 0;
-    /// <summary>Lo que escribe en «Otra cantidad (ml)».</summary>
-    public string AguaPersonalizada { get => _aguaPersonalizada; set => SetProperty(ref _aguaPersonalizada, value ?? ""); }
     public string ErrorAgua { get => _errorAgua; private set => SetProperty(ref _errorAgua, value); }
 
     // ---------------------------------------------------------------- peso
@@ -196,8 +203,19 @@ public sealed class RegistrarViewModel : VistaModeloBase
     public bool HayMensajePeso => MensajePeso.Length > 0;
     public string ErrorPeso { get => _errorPeso; private set => SetProperty(ref _errorPeso, value); }
 
-    /// <summary>El registro con foto queda en el diseño (ACT-07.2), pero aún no se puede usar.</summary>
-    public string TextoFoto => "Registrar con foto · próximamente";
+    /// <summary>Mientras se analiza la foto.</summary>
+    public bool Verificando
+    {
+        get => _verificando;
+        private set
+        {
+            if (!SetProperty(ref _verificando, value)) return;
+            (TomarFotoAguaComando as ComandoAsync)?.NotificarCambio();
+            (ElegirFotoAguaComando as ComandoAsync)?.NotificarCambio();
+        }
+    }
+    /// <summary>En el teléfono hay cámara; si no (Windows), solo se puede elegir una foto.</summary>
+    public bool PuedeTomarFoto => _camara?.PuedeTomarFoto ?? false;
 
     // ---------------------------------------------------------------- comandos
 
@@ -211,8 +229,8 @@ public sealed class RegistrarViewModel : VistaModeloBase
     public ICommand SeleccionarComando { get; }
     public ICommand CancelarComando { get; }
     public ICommand RegistrarComando { get; }
-    public ICommand SumarAguaComando { get; }
-    public ICommand SumarAguaPersonalizadaComando { get; }
+    public ICommand TomarFotoAguaComando { get; }
+    public ICommand ElegirFotoAguaComando { get; }
     public ICommand ReintentarComando { get; }
 
     public override Task AlAparecerAsync() => CargarAsync();
@@ -356,31 +374,66 @@ public sealed class RegistrarViewModel : VistaModeloBase
 
     // ---------------------------------------------------------------- agua
 
-    public async Task SumarAguaAsync(int ml)
+    /// <summary>Las dos opciones siempre están: si el dispositivo no tiene cámara (algunos emuladores), se avisa.</summary>
+    private Task TomarFotoAguaAsync()
+    {
+        if (_camara is not null && !_camara.PuedeTomarFoto)
+        {
+            ErrorAgua = "Este dispositivo no tiene una cámara disponible. Elige una foto de la galería.";
+            Confirmacion = "";
+            return Task.CompletedTask;
+        }
+        return VerificarAguaAsync(c => c.TomarFotoAsync());
+    }
+
+    /// <summary>
+    /// ACT-18 · Foto → ¿hay un vaso, taza o botella? → se suma un vaso estándar. A la persona solo se le dice que se
+    /// verificó que tomó agua, nunca una cantidad.
+    /// </summary>
+    public async Task VerificarAguaAsync(Func<ICamaraAgua, Task<Stream?>> obtenerFoto)
     {
         ErrorAgua = "";
         Confirmacion = "";
-        var r = await _api.RegistrarAguaAsync(ml);
-        if (r.Estado == 401)
-            return;
-        if (!r.Exito)
+        if (_camara is null || _reconocedor is null || !_reconocedor.Disponible)
         {
-            ErrorAgua = r.Errores.Count > 0 ? string.Join(" ", r.Errores.Values) : r.Mensaje;
+            ErrorAgua = "En este dispositivo no se puede verificar el agua con foto. Usa la app en tu celular Android.";
             return;
         }
-        Confirmacion = $"Listo: + {ml.ToString("#,0", TextosMenu.Ec)} ml de agua.";
-        await CargarAguaAsync();
-    }
+        var foto = await obtenerFoto(_camara);
+        if (foto is null)
+            return;   // canceló
 
-    private Task SumarAguaPersonalizadaAsync()
-    {
-        if (!int.TryParse(AguaPersonalizada.Trim(), NumberStyles.Integer, TextosMenu.Ec, out var ml) || ml < 1 || ml > 2000)
+        Verificando = true;
+        try
         {
-            ErrorAgua = "Escribe una cantidad entre 1 y 2000 ml.";
-            return Task.CompletedTask;
+            ResultadoEnvase resultado;
+            IReadOnlyList<EtiquetaImagen> etiquetas;
+            await using (foto)
+                etiquetas = await _reconocedor.EtiquetarAsync(foto);
+            resultado = VerificacionAgua.Evaluar(etiquetas);
+            if (!resultado.Reconocido)
+            {
+                ErrorAgua = resultado.OtraBebida is { } otra
+                    ? $"Parece que en la foto hay {otra}, no agua. Solo se cuenta el agua: toma la foto de tu vaso con agua."
+                    : "No pudimos reconocer un vaso, taza o botella en la foto. Toma otra con el envase solo, más cerca y bien iluminado.";
+                return;
+            }
+
+            var r = await _api.RegistrarAguaVerificadaAsync(VerificacionAgua.MlPorVaso);
+            if (r.Estado == 401)
+                return;
+            if (!r.Exito)
+            {
+                ErrorAgua = r.Errores.Count > 0 ? string.Join(" ", r.Errores.Values) : r.Mensaje;
+                return;
+            }
+            Confirmacion = $"Listo: verificamos que tomaste agua (se reconoció {resultado.Envase}).";
+            await CargarAguaAsync();
         }
-        AguaPersonalizada = "";
-        return SumarAguaAsync(ml);
+        finally
+        {
+            Verificando = false;
+        }
     }
 
     private async Task CargarAguaAsync()
@@ -394,16 +447,17 @@ public sealed class RegistrarViewModel : VistaModeloBase
             return;
         }
         var a = r.Datos!;
-        AguaConsumida = a.ConsumidoMl.ToString("#,0", TextosMenu.Ec) + " ml";
-        AguaMeta = "de " + a.Meta.Ml.ToString("#,0", TextosMenu.Ec) + " ml";
+        // ACT-18: en vasos, sin ml (la cantidad es el promedio estándar de un vaso, no lo que midió la persona)
+        AguaConsumida = VerificacionAgua.TextoVasos(VerificacionAgua.Vasos(a.ConsumidoMl));
+        AguaMeta = "de " + VerificacionAgua.TextoVasos(VerificacionAgua.MetaVasos(a.Meta.Ml));
         ProgresoAgua = a.Meta.Ml <= 0 ? 0 : Math.Clamp((double)a.ConsumidoMl / a.Meta.Ml, 0, 1);
-        AguaExplicacion = a.Meta.Explicacion;
+        AguaExplicacion = "Cada foto en la que se reconoce tu vaso, taza o botella cuenta como un vaso de agua.";
 
         AvisosAgua.Clear();
-        foreach (var x in a.Avisos) AvisosAgua.Add(x.Texto);
+        foreach (var x in a.Avisos) AvisosAgua.Add(VerificacionAgua.SinMl(x.Texto));
         OnPropertyChanged(nameof(HayAvisosAgua));
         TomasAntesDeComer.Clear();
-        foreach (var t in a.TomasAntesDeComer) TomasAntesDeComer.Add(t.Texto);
+        foreach (var t in a.TomasAntesDeComer) TomasAntesDeComer.Add(VerificacionAgua.SinMl(t.Texto));
         OnPropertyChanged(nameof(HayTomas));
 
         AguaHoy.Clear();
@@ -411,7 +465,7 @@ public sealed class RegistrarViewModel : VistaModeloBase
         {
             var id = x.Id;
             var hora = x.FechaHoraConsumo.ToLocalTime().ToString("HH:mm", TextosMenu.Ec);
-            AguaHoy.Add(new RegistroItem(id, "Agua", hora, (x.CantidadMl ?? 0).ToString("#,0", TextosMenu.Ec) + " ml",
+            AguaHoy.Add(new RegistroItem(id, "Agua", hora, x.Origen == "foto" ? "✓ verificada con foto" : "✓ registrada",
                 new ComandoAsync(() => BorrarAguaAsync(id), alFallar: MostrarFalla)));
         }
         OnPropertyChanged(nameof(HayAguaHoy));

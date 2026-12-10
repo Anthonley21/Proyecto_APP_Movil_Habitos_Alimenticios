@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Navegacion;
 using NutriApp.Mobile.Core.Sesion;
@@ -40,12 +41,31 @@ public static class MauiProgram
         servicios.AddTransient<MenuDiaViewModel>(sp => new MenuDiaViewModel(
             sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>()));
         servicios.AddTransient<ComidaMenuViewModel>();
-        servicios.AddTransient<RegistrarViewModel>(sp => new RegistrarViewModel(sp.GetRequiredService<ClienteNutriApp>()));
+        // ACT-18: agua verificada con foto (ML Kit en Android; en otras plataformas se avisa que no está disponible)
+        servicios.AddSingleton<ICamaraAgua, CamaraAgua>();
+#if ANDROID
+        servicios.AddSingleton<IReconocedorEnvase, ReconocedorEnvaseMlKit>();
+#else
+        servicios.AddSingleton<IReconocedorEnvase, ReconocedorNoDisponible>();
+#endif
+        servicios.AddTransient<RegistrarViewModel>(sp => new RegistrarViewModel(sp.GetRequiredService<ClienteNutriApp>(), null,
+            sp.GetRequiredService<IReconocedorEnvase>(), sp.GetRequiredService<ICamaraAgua>()));
         servicios.AddTransient<ProgresoViewModel>();
         servicios.AddTransient<RegistroPage>();
         servicios.AddTransient<LoginPage>();
         servicios.AddTransient<PerfilPage>();
         servicios.AddTransient<ComidaMenuPage>();
+
+#if ANDROID
+        // ACT-18 (issue #20): el teclado numérico de Android solo dejaba escribir el punto (según el idioma del
+        // teléfono), pero los ejemplos dicen «69,5». Los campos numéricos aceptan coma y punto; la app lee los dos.
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping(nameof(IEntry.Keyboard), (h, v) =>
+        {
+            if (v.Keyboard != Keyboard.Numeric) return;
+            h.PlatformView.KeyListener = global::Android.Text.Method.DigitsKeyListener.GetInstance("0123456789.,");
+            h.PlatformView.SetRawInputType(global::Android.Text.InputTypes.ClassNumber | global::Android.Text.InputTypes.NumberFlagDecimal);
+        });
+#endif
 
 #if DEBUG
         builder.Logging.AddDebug();

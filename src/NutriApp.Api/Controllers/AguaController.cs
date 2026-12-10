@@ -88,7 +88,8 @@ public sealed class AguaController(NutriAppDbContext db, IProveedorCatalogo prov
         var r = new RegistroAgua
         {
             PerfilId = datos!.Perfil.Id, FechaHoraConsumo = cuando.UtcDateTime, Fecha = dia, CantidadMl = s.CantidadMl,
-            Origen = OrigenAgua.Manual, Estado = EstadoRegistroAgua.Confirmado, CreadoEn = ahora.UtcDateTime,
+            Origen = s.VerificadoConFoto == true ? OrigenAgua.Foto : OrigenAgua.Manual,
+            Estado = EstadoRegistroAgua.Confirmado, CreadoEn = ahora.UtcDateTime,
         };
         Db.RegistrosAgua.Add(r);
         await Db.SaveChangesAsync(ct);

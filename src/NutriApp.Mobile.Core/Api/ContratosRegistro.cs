@@ -75,7 +75,7 @@ public sealed record AguaDiaRespuesta(
     IReadOnlyList<TomaAguaRespuesta> TomasAntesDeComer,
     IReadOnlyList<AvisoSaludRespuesta> Avisos);
 
-public sealed record RegistroAguaSolicitud(int CantidadMl, DateTimeOffset? FechaHora = null);
+public sealed record RegistroAguaSolicitud(int CantidadMl, DateTimeOffset? FechaHora = null, bool? VerificadoConFoto = null);
 
 // ---------------------------------------------------------------- Peso
 

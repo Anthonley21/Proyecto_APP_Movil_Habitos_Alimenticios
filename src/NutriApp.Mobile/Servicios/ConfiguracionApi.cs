@@ -20,9 +20,9 @@ public static class ConfiguracionApi
 {
     public enum Conexion { Emulador, CableUsb, Wifi, Render }
 
-    public const Conexion Modo = Conexion.Emulador;
+    public const Conexion Modo = Conexion.Render;
     public const string IpPcWifi = "192.168.1.20";
-    public const string UrlRender = "https://nutriapp-api.onrender.com/";
+    public const string UrlRender = "https://nutriapp-espe.onrender.com/";
 
     public static readonly TimeSpan Espera = TimeSpan.FromSeconds(Modo == Conexion.Render ? 90 : 20);
 

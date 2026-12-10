@@ -8,9 +8,13 @@ public static class TextosMenu
 {
     public static readonly CultureInfo Ec = CultureInfo.GetCultureInfo("es-EC");
 
-    public static string Kcal(double kcal) => Math.Round(kcal).ToString("#,0", Ec) + " kcal";
+    /// <summary>ACT-18 (issue #19): un solo redondeo para toda la app, el mismo que usan las explicaciones del motor
+    /// ("0" en .NET redondea 352,5 a 353; Math.Round a secas lo deja en 352 y las cifras no cuadraban).</summary>
+    public static double Entero(double x) => Math.Round(x, MidpointRounding.AwayFromZero);
 
-    public static string Gramos(double g) => (g >= 10 ? Math.Round(g) : Math.Round(g, 1)).ToString("#,0.#", Ec) + " g";
+    public static string Kcal(double kcal) => TextosMenu.Entero(kcal).ToString("#,0", Ec) + " kcal";
+
+    public static string Gramos(double g) => (g >= 10 ? TextosMenu.Entero(g) : Math.Round(g, 1)).ToString("#,0.#", Ec) + " g";
 
     /// <summary>"almuerzo" → "Almuerzo"</summary>
     public static string Titulo(string comida) =>
@@ -51,7 +55,7 @@ public static class TextosMenu
 
     /// <summary>"98 % de tu almuerzo"</summary>
     public static string Ajuste(double porcentaje, string comida) =>
-        $"{Math.Round(porcentaje).ToString("0", Ec)} % de tu {comida}";
+        $"{TextosMenu.Entero(porcentaje).ToString("0", Ec)} % de tu {comida}";
 
     public static string Macros(double p, double c, double g) =>
         $"Proteína {Gramos(p)} · Carbohidratos {Gramos(c)} · Grasa {Gramos(g)}";
