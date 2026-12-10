@@ -122,9 +122,10 @@ public abstract class ControladorConPerfil(NutriAppDbContext db, IProveedorCatal
 
     protected static ExplicacionRespuesta Mapear(Explicacion e) => new(e.Resumen, e.Puntos);
 
-    protected static List<ComponenteRespuesta>? Componentes(Candidato c) =>
+    /// <summary>Partes de una combinación. ACT-16: cada una con su foto si la tiene (por eso necesita el catálogo).</summary>
+    protected static List<ComponenteRespuesta>? Componentes(Candidato c, CatalogoMotor catalogo) =>
         c.Componentes?.Select(x => new ComponenteRespuesta(x.Id, x.Nombre, x.Grupo, x.Cantidad, x.Gramos, x.Kcal,
-            Mapear(Imagenes.De(x.Grupo)))).ToList();
+            Mapear(Imagenes.DeAlimento(catalogo.Alimento(x.Id), x.Grupo)))).ToList();
 
     /// <summary>ACT-12 - 12.1</summary>
     protected static ImagenRespuesta Mapear(ImagenCatalogo i) => new(i.Tipo, i.Icono, i.Url, i.Fuente, i.FuenteUrl);

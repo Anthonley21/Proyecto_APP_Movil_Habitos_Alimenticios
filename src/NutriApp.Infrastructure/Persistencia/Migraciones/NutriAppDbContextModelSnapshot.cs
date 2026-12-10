@@ -17,7 +17,7 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -297,6 +297,16 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Property<decimal?>("HierroMg")
                         .HasColumnType("numeric(7,2)");
 
+                    b.Property<string>("ImagenCredito")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ImagenFuenteUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasColumnType("text");
+
                     b.Property<int?>("IndiceGlucemico")
                         .HasColumnType("integer");
 
@@ -362,6 +372,10 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                             t.HasCheckConstraint("CK_Alimentos_CarbohidratosG", "\"CarbohidratosG\" >= 0");
 
                             t.HasCheckConstraint("CK_Alimentos_GrasaG", "\"GrasaG\" >= 0");
+
+                            t.HasCheckConstraint("CK_Alimentos_ImagenCredito", "(\"ImagenUrl\" IS NULL) = (\"ImagenCredito\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Alimentos_ImagenUrl", "\"ImagenUrl\" IS NULL OR \"ImagenUrl\" LIKE 'https://%'");
 
                             t.HasCheckConstraint("CK_Alimentos_KcalPor100g", "\"KcalPor100g\" >= 0");
 

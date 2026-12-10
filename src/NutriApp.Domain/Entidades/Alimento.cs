@@ -101,6 +101,18 @@ public class Alimento
     /// <summary>Correcciones aplicadas por el script</summary>
     public string? NotaLimpieza { get; set; }
 
+    /// <summary>
+    /// ACT-16 · Foto referencial del alimento (https, de una fuente con licencia libre). Vacío = se muestra el ícono de su
+    /// grupo. Por ahora queda vacía: las fotos se cargan en una entrega posterior.
+    /// </summary>
+    public string? ImagenUrl { get; set; }
+
+    /// <summary>ACT-16 · Crédito de la foto: autor · licencia · sitio (obligatorio si hay foto)</summary>
+    public string? ImagenCredito { get; set; }
+
+    /// <summary>ACT-16 · Página de la foto con su autor y licencia (para el crédito)</summary>
+    public string? ImagenFuenteUrl { get; set; }
+
     // Navegación
     public GrupoAlimento Grupo { get; set; } = null!;
 }

@@ -2,6 +2,9 @@ using NutriApp.Domain.Entidades;
 
 namespace NutriApp.Domain.Motor;
 
+/// <summary>ACT-16 · Foto referencial de un alimento (tabla Alimentos: ImagenUrl, ImagenCredito, ImagenFuenteUrl).</summary>
+public sealed record FotoAlimento(string Url, string Credito, string? FuenteUrl);
+
 /// <summary>
 /// ACT-10 · Un alimento tal como lo usa el motor: valores por 100 g (o 100 ml), su porción típica,
 /// sus alérgenos y las comidas en las que puede ir.
@@ -13,7 +16,8 @@ public sealed record AlimentoMotor(
     bool EsProductoDeMarca, bool AptoMotor,
     string PorcionDescripcion, double PorcionGramos,
     IReadOnlySet<int> Alergenos, IReadOnlySet<int> TiposComida,
-    string? GrupoMotor = null)
+    string? GrupoMotor = null,
+    FotoAlimento? Foto = null)
 {
     public bool EsLiquido => UnidadBase.Contains("ml", StringComparison.OrdinalIgnoreCase);
 
@@ -176,7 +180,10 @@ public sealed class CatalogoMotor
                 a.EsProductoDeMarca, apto,
                 por.Descripcion, (double)por.Gramos,
                 ale, comidasAlim.GetValueOrDefault(a.Id, vacio),
-                grupoMotor[a.Id] == a.GrupoCodigo ? null : grupoMotor[a.Id]));
+                grupoMotor[a.Id] == a.GrupoCodigo ? null : grupoMotor[a.Id],
+                // ACT-16 · foto del alimento (solo si tiene dirección y crédito)
+                string.IsNullOrWhiteSpace(a.ImagenUrl) || string.IsNullOrWhiteSpace(a.ImagenCredito)
+                    ? null : new FotoAlimento(a.ImagenUrl.Trim(), a.ImagenCredito.Trim(), a.ImagenFuenteUrl)));
         }
 
         // Alérgenos de cada plato = los de sus ingredientes enlazados + los que nombran sus textos.

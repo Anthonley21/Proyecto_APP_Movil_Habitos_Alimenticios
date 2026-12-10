@@ -3,7 +3,11 @@ using System.Text.Json;
 
 namespace NutriApp.Tests.Api;
 
-/// <summary>ACT-12 - 12.1 · Cada tarjeta trae "imagen": la foto de la receta o el ícono del grupo.</summary>
+/// <summary>
+/// ACT-12 - 12.1 · Cada tarjeta trae "imagen": la foto de la receta o el ícono del grupo.
+/// ACT-16 · Los alimentos (y las partes de una combinación) traen su foto si la tienen en la base; si no, el ícono.
+/// "imagenUrl" sigue siendo solo la foto de un plato.
+/// </summary>
 public class ImagenesApiTests(FabricaApiConCatalogo api) : IClassFixture<FabricaApiConCatalogo>
 {
     [Fact]
@@ -17,20 +21,31 @@ public class ImagenesApiTests(FabricaApiConCatalogo api) : IClassFixture<Fabrica
         {
             var i = a.GetProperty("imagen");
             Assert.False(string.IsNullOrEmpty(i.Txt("icono")));
+            ImagenValida(i);
             if (a.Txt("tipo") == "plato" && i.Txt("tipo") == "foto")
-            {
-                Assert.StartsWith("https://", i.Txt("url"));
                 Assert.Equal(i.Txt("url"), a.Txt("imagenUrl"));
-                Assert.False(string.IsNullOrEmpty(i.Txt("fuente")));
-            }
             else
-            {
-                Assert.Equal("icono", i.Txt("tipo"));
-                Assert.Equal(JsonValueKind.Null, i.GetProperty("url").ValueKind);
-            }
-            // En las combinaciones, cada parte trae su ícono
+                Assert.Equal(JsonValueKind.Null, a.GetProperty("imagenUrl").ValueKind);   // solo platos
+            // En las combinaciones, cada parte trae su foto o su ícono
             if (a.Txt("tipo") == "combinacion")
-                Assert.All(a.Lista("componentes"), x => Assert.Equal("icono", x.GetProperty("imagen").Txt("tipo")));
+                Assert.All(a.Lista("componentes"), x => ImagenValida(x.GetProperty("imagen")));
+        }
+    }
+
+    /// <summary>Foto: https, con crédito. Ícono: sin dirección ni crédito.</summary>
+    private static void ImagenValida(JsonElement i)
+    {
+        Assert.False(string.IsNullOrEmpty(i.Txt("icono")));
+        if (i.Txt("tipo") == "foto")
+        {
+            Assert.StartsWith("https://", i.Txt("url"));
+            Assert.False(string.IsNullOrEmpty(i.Txt("fuente")));
+        }
+        else
+        {
+            Assert.Equal("icono", i.Txt("tipo"));
+            Assert.Equal(JsonValueKind.Null, i.GetProperty("url").ValueKind);
+            Assert.Equal(JsonValueKind.Null, i.GetProperty("fuente").ValueKind);
         }
     }
 
@@ -56,12 +71,17 @@ public class ImagenesApiTests(FabricaApiConCatalogo api) : IClassFixture<Fabrica
     }
 
     [Fact]
-    public async Task Los_alimentos_traen_el_icono_de_su_grupo()
+    public async Task Los_alimentos_traen_su_foto_o_el_icono_de_su_grupo()
     {
         var c = await Act12.ClienteConPerfil(api);
         var a = await c.GetFromJsonAsync<JsonElement>("/api/alimentos/1");
-        Assert.Equal("icono", a.GetProperty("imagen").Txt("tipo"));
-        Assert.Equal("cereales", a.GetProperty("imagen").Txt("icono"));
+        var i = a.GetProperty("imagen");
+        Assert.Equal("cereales", i.Txt("icono"));            // el ícono va siempre
+        ImagenValida(i);
+        // ACT-16: lo mismo que dice la base (columna ImagenUrl de Alimentos)
+        var esperado = NutriApp.Domain.Motor.Imagenes.DeAlimento(NutriApp.Tests.Motor.CatalogoCsv.Real.Alimento(1));
+        Assert.Equal(esperado.Tipo, i.Txt("tipo"));
+        if (esperado.Url is not null) Assert.Equal(esperado.Url, i.Txt("url"));
 
         var busqueda = await c.GetFromJsonAsync<JsonElement>("/api/alimentos?buscar=encebollado");
         var resultados = busqueda.Lista("resultados");
