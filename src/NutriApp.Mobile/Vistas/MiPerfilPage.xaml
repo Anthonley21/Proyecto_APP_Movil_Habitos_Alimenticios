@@ -38,8 +38,7 @@
                 <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding SinPerfil}">
                     <VerticalStackLayout Spacing="12">
                         <Label Text="Aún no tienes perfil" Style="{StaticResource Subtitulo}" />
-                        <Label Text="Con tu edad, estatura, peso y actividad calculamos cuánta energía necesitas y armamos tu menú."
-                               Style="{StaticResource Ayuda}" FontSize="14" />
+                        <Label Text="Lo necesitamos para armar tu menú." Style="{StaticResource Ayuda}" FontSize="14" />
                         <Button Text="Completar mi perfil" Style="{StaticResource BotonPrincipal}" Command="{Binding CompletarComando}" />
                     </VerticalStackLayout>
                 </Border>
@@ -85,15 +84,7 @@
                         <VerticalStackLayout>
                             <Grid RowDefinitions="Auto,Auto" Padding="0,10">
                                 <Label Text="Actividad física" Style="{StaticResource Ayuda}" />
-                                <Label Grid.Row="1" FontFamily="OpenSansSemibold">
-                                    <Label.FormattedText>
-                                        <FormattedString>
-                                            <Span Text="{Binding Actividad}" />
-                                            <Span Text=" · " />
-                                            <Span Text="{Binding ActividadDetalle}" FontFamily="OpenSansRegular" />
-                                        </FormattedString>
-                                    </Label.FormattedText>
-                                </Label>
+                                <Label Grid.Row="1" Text="{Binding Actividad}" FontFamily="OpenSansSemibold" />
                             </Grid>
                             <BoxView HeightRequest="1" Color="{StaticResource Divisor}" />
                             <Grid RowDefinitions="Auto,Auto" Padding="0,10">
@@ -128,7 +119,6 @@
                                     </DataTemplate>
                                 </BindableLayout.ItemTemplate>
                             </VerticalStackLayout>
-                            <Label Text="Se registran para recordártelas; no cambian tu menú." Style="{StaticResource Ayuda}" FontSize="12" />
                         </VerticalStackLayout>
                     </Border>
 
@@ -136,7 +126,25 @@
                 </VerticalStackLayout>
 
                 <Button Text="Cerrar sesión" Style="{StaticResource BotonSecundario}" Command="{Binding CerrarSesionComando}" />
-                <Label Text="NutriApp da sugerencias generales y no sustituye la indicación de un médico o nutricionista."
+
+                <!-- ACT-19.1 · Eliminar la cuenta: al crearla se promete «puedo borrar mi cuenta cuando quiera» (LOPDP) -->
+                <Button Text="{Binding TextoPedirEliminar}" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
+                        Command="{Binding PedirEliminarComando}" />
+                <Border Style="{StaticResource Tarjeta}" Stroke="{StaticResource ErrorColor}" IsVisible="{Binding ConfirmandoEliminar}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Eliminar tu cuenta" Style="{StaticResource Subtitulo}" FontSize="15" TextColor="{StaticResource ErrorColor}" />
+                        <Label Text="Se borra todo y no se puede deshacer. Escribe tu contraseña para confirmar."
+                               Style="{StaticResource Ayuda}" FontSize="13" />
+                        <Border Style="{StaticResource CajaCampo}">
+                            <Entry Text="{Binding ContrasenaEliminar}" IsPassword="True" Placeholder="Tu contraseña" MaxLength="128"
+                                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                                   SemanticProperties.Description="Contraseña para eliminar la cuenta" />
+                        </Border>
+                        <Label Text="{Binding ErrorEliminar}" Style="{StaticResource TextoError}" />
+                        <Button Text="Eliminar mi cuenta para siempre" Style="{StaticResource BotonPeligro}" Command="{Binding EliminarCuentaComando}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Label Text="NutriApp no reemplaza a tu médico o nutricionista."
                        Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
             </VerticalStackLayout>
         </ScrollView>

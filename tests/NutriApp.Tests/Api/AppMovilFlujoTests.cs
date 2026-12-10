@@ -28,11 +28,14 @@ public class AppMovilFlujoTests(FabricaApi api) : IClassFixture<FabricaApi>
         };
         await registro.CrearCuentaAsync();
         Assert.Equal("", registro.MensajeError);
-        Assert.Equal("../" + Rutas.Login, nav.Ultima);
+        // ACT-19.1: al crear la cuenta se inicia sesión sola
+        Assert.Equal(Rutas.Inicio, nav.Ultima);
+        Assert.True(sesion.EstaActiva);
 
-        // 2. Iniciar sesión (con el correo que deja el registro)
+        // 2. Iniciar sesión otra vez (cerrar y volver a entrar con el correo que recuerda el teléfono)
+        sesion.Cerrar(conservarCorreo: true);
         var login = new LoginViewModel(cliente, nav, sesion);
-        login.AplicarParametros(nav.Visitas[^1].Parametros!);
+        Assert.Equal(correo, login.Correo);
         login.Contrasena = FabricaApi.ContrasenaValida;
         await login.IngresarAsync();
         Assert.Equal("", login.MensajeError);

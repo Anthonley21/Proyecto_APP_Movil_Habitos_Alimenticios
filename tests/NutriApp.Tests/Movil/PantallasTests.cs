@@ -42,10 +42,30 @@ public class PantallasTests
     }
 
     [Fact]
-    public async Task Registro_correcto_va_al_login_con_aviso_y_correo()
+    public async Task Registro_correcto_inicia_sesion_y_va_al_inicio()
+    {
+        // ACT-19.1: ya no hay que volver a escribir correo y contraseña después de crear la cuenta
+        var e = new Entorno();
+        e.Servidor.Responder("POST", "api/auth/registro", HttpStatusCode.Created, new { mensaje = "Cuenta creada. Ahora inicia sesión." });
+        e.Servidor.Responder("POST", "api/auth/login", HttpStatusCode.OK, new TokenEmitido("abc", Entorno.Hoy.AddMinutes(30)));
+        var vm = new RegistroViewModel(e.Api, e.Navegacion) { Correo = " ana@ejemplo.com ", Contrasena = "ClaveSegura2026", AceptaDatos = true };
+
+        await vm.CrearCuentaAsync();
+
+        Assert.Equal(Rutas.Inicio, Assert.Single(e.Navegacion.Visitas).Ruta);
+        Assert.True(e.Sesion.EstaActiva);
+        Assert.Equal("ana@ejemplo.com", e.Sesion.Correo);
+        Assert.Equal("", vm.Contrasena);
+        using var login = JsonDocument.Parse(e.Servidor.Peticiones[1].Cuerpo!);
+        Assert.Equal("ana@ejemplo.com", login.RootElement.GetProperty("correo").GetString());
+    }
+
+    [Fact]
+    public async Task Registro_correcto_sin_poder_iniciar_sesion_va_al_login_con_aviso_y_correo()
     {
         var e = new Entorno();
         e.Servidor.Responder("POST", "api/auth/registro", HttpStatusCode.Created, new { mensaje = "Cuenta creada. Ahora inicia sesión." });
+        // sin respuesta para api/auth/login (404): el inicio automático falla
         var vm = new RegistroViewModel(e.Api, e.Navegacion) { Correo = " ana@ejemplo.com ", Contrasena = "ClaveSegura2026", AceptaDatos = true };
 
         await vm.CrearCuentaAsync();

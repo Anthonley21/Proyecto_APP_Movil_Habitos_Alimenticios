@@ -1,29 +1,30 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- ACT-15 · Pantalla 10 del prototipo · Alternativas de una comida: porción, kcal, «¿Por qué?» y «Elegir» -->
+<!-- ACT-15 · Pantalla 10 del prototipo · Alternativas de una comida: porción, kcal, «¿Por qué?» y «Elegir».
+     ACT-19.1: el encabezado dice qué hacer (antes repetía el nombre de la comida y los gramos de la meta); la tarjeta
+     ya no muestra el grupo (confundía: «Carnes» en una ensalada con jamón) y confirma la elección dentro de sí misma. -->
 <vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
                    xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
                    xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
                    x:Class="NutriApp.Mobile.Vistas.ComidaMenuPage"
                    x:DataType="vm:ComidaMenuViewModel"
-                   Title="{Binding Titulo}">
+                   Title="Opciones">
 
     <Grid>
         <ScrollView>
             <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
 
                 <!-- Encabezado -->
-                <VerticalStackLayout Spacing="2" Padding="4,0">
-                    <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" />
+                <VerticalStackLayout Spacing="4" Padding="4,0">
+                    <Label Text="{Binding Encabezado}" Style="{StaticResource Titulo}" />
                     <Label Text="{Binding Meta}" FontFamily="OpenSansSemibold" TextColor="{StaticResource Primary}" />
-                    <Label Text="{Binding MetaMacros}" Style="{StaticResource Ayuda}" FontSize="13" />
+                    <Label Text="{Binding Instruccion}" Style="{StaticResource Ayuda}" FontSize="13" />
                 </VerticalStackLayout>
 
                 <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
 
                 <!-- Confirmación al elegir -->
-                <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource VerdeClaro}" Stroke="{StaticResource VerdeClaro}"
-                        Padding="12" IsVisible="{Binding HayConfirmacion}">
+                <Border Style="{StaticResource TarjetaExito}" IsVisible="{Binding HayConfirmacion}">
                     <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontFamily="OpenSansSemibold" FontSize="14"
                            SemanticProperties.Description="{Binding Confirmacion}" />
                 </Border>
@@ -66,7 +67,6 @@
                                                     <Label Text="{Binding Ajuste}" FontSize="12" TextColor="{StaticResource PrimarioOscuro}" />
                                                 </Border>
                                             </HorizontalStackLayout>
-                                            <Label Text="{Binding Grupo}" FontSize="12" TextColor="{StaticResource Texto3}" />
                                         </VerticalStackLayout>
                                     </Grid>
 
@@ -97,13 +97,15 @@
                                         <Button Text="{Binding TextoPorque}" Style="{StaticResource BotonSecundario}" Command="{Binding PorqueComando}" />
                                         <Button Grid.Column="1" Text="{Binding TextoElegir}" Style="{StaticResource BotonPrincipal}" Command="{Binding ElegirComando}" />
                                     </Grid>
+                                    <!-- ACT-19.1: confirmación donde se tocó «Elegir» -->
+                                    <Label Text="{Binding MensajeElegida}" FontSize="13" FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding EsElegida}" />
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
 
-                <Label Text="{Binding AvisoGeneral}" Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
             </VerticalStackLayout>
         </ScrollView>
 

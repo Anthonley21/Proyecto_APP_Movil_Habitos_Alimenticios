@@ -4,6 +4,7 @@ using System.Windows.Input;
 using NutriApp.Mobile.Core.Agua;
 using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Mvvm;
+using NutriApp.Mobile.Core.Navegacion;
 
 namespace NutriApp.Mobile.Core.ViewModels;
 
@@ -20,6 +21,7 @@ public sealed record BarraProgreso(string Titulo, string Valor, double Progreso,
 public sealed class ProgresoViewModel : VistaModeloBase
 {
     private readonly ClienteNutriApp _api;
+    private readonly INavegacion? _navegacion;
 
     private bool _hayDatos, _sinPerfil;
     private string _consumidas = "", _objetivo = "", _porcentaje = "", _estado = "", _agua = "", _cumplimiento = "", _promedio = "";
@@ -27,9 +29,14 @@ public sealed class ProgresoViewModel : VistaModeloBase
     private double _progresoKcal, _progresoAgua;
     private bool _pasado;
 
-    public ProgresoViewModel(ClienteNutriApp api)
+    public ProgresoViewModel(ClienteNutriApp api, INavegacion? navegacion = null)
     {
         _api = api;
+        _navegacion = navegacion;
+        // ACT-19.1: antes decía «Para anotar tu peso de hoy: Registrar → Peso»; ahora es un botón que lleva ahí
+        AnotarPesoComando = new ComandoAsync(() => _navegacion is null ? Task.CompletedTask
+            : _navegacion.IrAAsync(Rutas.RegistrarPeso, new Dictionary<string, object> { [Rutas.ParamModo] = RegistrarViewModel.ModoPeso }),
+            alFallar: MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
     }
 
@@ -71,6 +78,7 @@ public sealed class ProgresoViewModel : VistaModeloBase
     public string PesoActual { get => _pesoActual; private set => SetProperty(ref _pesoActual, value); }
     public ObservableCollection<string> Pesos { get; } = [];
 
+    public ICommand AnotarPesoComando { get; }
     public ICommand ReintentarComando { get; }
 
     public override Task AlAparecerAsync() => CargarAsync();
@@ -146,8 +154,9 @@ public sealed class ProgresoViewModel : VistaModeloBase
                 $"{Num(c.KcalConsumidas)} de {TextosMenu.Kcal(c.MetaKcal)}",
                 c.MetaKcal <= 0 ? 0 : Math.Clamp(c.KcalConsumidas / c.MetaKcal, 0, 1), c.Estado == "por_encima"));
 
-        Sodio = $"Sodio: {Num(p.SodioMg)} de {Num(p.SodioMaxMg)} mg" + (p.SodioCompleto ? "" : " (falta el dato de algún alimento)");
-        Azucares = $"Azúcares: {Num(p.AzucaresG)} g (referencia de azúcares libres: menos de {Num(p.AzucaresLibresMaxG)} g)";
+        // ACT-19.1: textos más cortos (sin «referencia de azúcares libres»)
+        Sodio = $"Sodio: {Num(p.SodioMg)} mg · máximo al día {Num(p.SodioMaxMg)} mg" + (p.SodioCompleto ? "" : " (falta el dato de algún alimento)");
+        Azucares = $"Azúcares: {Num(p.AzucaresG)} g · azúcar añadido recomendado: menos de {Num(p.AzucaresLibresMaxG)} g";
 
         Avisos.Clear();
         foreach (var a in p.AvisosSalud) Avisos.Add(a.Texto);
@@ -169,7 +178,7 @@ public sealed class ProgresoViewModel : VistaModeloBase
         Promedio = s.PromedioKcal is double p ? $"Promedio: {TextosMenu.Kcal(p)} al día" : "";
 
         Pesos.Clear();
-        foreach (var x in s.Pesos.OrderByDescending(x => x.Fecha))
+        foreach (var x in s.Pesos.OrderByDescending(x => x.Fecha).Take(4))   // ACT-19.2: solo los últimos
             Pesos.Add($"{x.Fecha.ToString("d 'de' MMMM", TextosMenu.Ec)}: {Kg(x.PesoKg)}");
         if (s.Pesos.Count > 0)
             PesoActual = Kg(s.Pesos.MaxBy(x => x.Fecha)!.PesoKg);

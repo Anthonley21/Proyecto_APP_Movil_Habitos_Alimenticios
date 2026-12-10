@@ -56,7 +56,8 @@ public static class MauiProgram
             sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<IAvisosAgua>()));
         servicios.AddTransient<RegistrarViewModel>(sp => new RegistrarViewModel(sp.GetRequiredService<ClienteNutriApp>(), null,
             sp.GetRequiredService<IReconocedorEnvase>(), sp.GetRequiredService<ICamaraAgua>(), sp.GetRequiredService<IHuellaFoto>()));
-        servicios.AddTransient<ProgresoViewModel>();
+        servicios.AddTransient<ProgresoViewModel>(sp => new ProgresoViewModel(
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>()));   // ACT-19.1: «Anotar mi peso»
         servicios.AddTransient<RegistroPage>();
         servicios.AddTransient<LoginPage>();
         servicios.AddTransient<PerfilPage>();

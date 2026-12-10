@@ -13,10 +13,17 @@ public sealed record TarjetaComida(
 {
     public bool TieneFoto => !string.IsNullOrEmpty(FotoUrl);
     public bool Pendiente => !Elegida;
-    /// <summary>Última línea de la tarjeta: "5 opciones · toca para verlas" o "✓ Elegida · toca para cambiarla".</summary>
-    public string Pie => Elegida ? "✓ Elegida · toca para cambiarla"
+    /// <summary>
+    /// ACT-19.1 · Etiqueta arriba a la derecha: deja claro si el plato ya es lo que vas a comer o solo la primera
+    /// sugerencia (antes podía parecer que ya estaba elegido).
+    /// </summary>
+    public string Insignia => Elegida ? "✓ Elegida" : Estado == "Sin opciones" ? "" : "Sugerencia";
+    public bool HayInsignia => Insignia.Length > 0;
+    /// <summary>Última línea de la tarjeta, como un enlace: "Ver las 5 opciones ›" o "Cambiar mi elección ›".</summary>
+    public string Pie => Elegida ? "Cambiar mi elección ›"
                        : Estado == "Sin opciones" ? "Sin opciones por ahora"
-                       : $"{Estado} · toca para verlas";
+                       : Estado == "1 opción" ? "Ver la opción ›"
+                       : $"Ver las {Estado} ›";
     /// <summary>Lo que lee el lector de pantalla al tocar la tarjeta.</summary>
     public string Descripcion => $"{Titulo}: {Plato}, {Kcal}. {Estado}. Ver opciones";
 }
@@ -34,7 +41,7 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     private bool _yaEnvioAlFormulario;
 
     private bool _hayMenu, _sinPerfil;
-    private string _fecha = "", _consumido = "", _meta = "", _restricciones = "", _avisoGeneral = "";
+    private string _fecha = "", _consumido = "", _meta = "", _restricciones = "", _avisoGeneral = "", _restante = "";
     private double _progreso;
 
     public MenuDiaViewModel(ClienteNutriApp api, INavegacion navegacion, Func<DateOnly>? hoy = null)
@@ -56,6 +63,8 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     public string Consumido { get => _consumido; private set => SetProperty(ref _consumido, value); }
     /// <summary>"de 1.410 kcal"</summary>
     public string Meta { get => _meta; private set => SetProperty(ref _meta, value); }
+    /// <summary>ACT-19.1 · "Te faltan 925 kcal" o "Ya llegaste a tu meta de hoy".</summary>
+    public string Restante { get => _restante; private set => SetProperty(ref _restante, value); }
     /// <summary>0 a 1, para la barra.</summary>
     public double Progreso { get => _progreso; private set => SetProperty(ref _progreso, value); }
     public string Restricciones { get => _restricciones; private set { if (SetProperty(ref _restricciones, value)) OnPropertyChanged(nameof(HayRestricciones)); } }
@@ -116,6 +125,10 @@ public sealed class MenuDiaViewModel : VistaModeloBase
         Consumido = TextosMenu.Entero(consumido).ToString("#,0", TextosMenu.Ec);
         Meta = "de " + TextosMenu.Kcal(m.KcalDia);
         Progreso = m.KcalDia <= 0 ? 0 : Math.Clamp(consumido / m.KcalDia, 0, 1);
+        var faltan = TextosMenu.Entero(m.KcalDia) - TextosMenu.Entero(consumido);
+        Restante = consumido <= 0 ? "Elige qué comer en cada comida."
+                 : faltan > 0 ? $"Te faltan {TextosMenu.Kcal(faltan)}."
+                 : "¡Llegaste a tu meta de hoy!";
         Restricciones = TextosMenu.Restricciones(m.Restricciones);
         AvisoGeneral = m.AvisoGeneral;
 

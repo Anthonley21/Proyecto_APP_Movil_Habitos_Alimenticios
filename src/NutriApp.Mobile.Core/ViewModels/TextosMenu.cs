@@ -53,9 +53,9 @@ public static class TextosMenu
     public static string Detalle(OpcionMenuRespuesta o) =>
         o.Componentes is { Count: > 0 } c ? $"Combinación de {c.Count} · {Gramos(o.Gramos)}" : Porcion(o.Cantidad, o.Gramos);
 
-    /// <summary>"98 % de tu almuerzo"</summary>
+    /// <summary>"Cubre el 98 % de tu almuerzo": qué parte de la energía de esa comida aporta la opción.</summary>
     public static string Ajuste(double porcentaje, string comida) =>
-        $"{TextosMenu.Entero(porcentaje).ToString("0", Ec)} % de tu {comida}";
+        $"Cubre el {TextosMenu.Entero(porcentaje).ToString("0", Ec)} % de tu {comida}";
 
     public static string Macros(double p, double c, double g) =>
         $"Proteína {Gramos(p)} · Carbohidratos {Gramos(c)} · Grasa {Gramos(g)}";

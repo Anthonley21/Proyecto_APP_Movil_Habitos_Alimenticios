@@ -217,7 +217,7 @@
     "resumen": "Encaja en tu {comida}: aporta {kcal} kcal de las {meta_kcal} que necesitas y su mezcla de proteína, carbohidratos y grasa es {parecido} a la que buscas.",
     "energia": "Aporta {kcal} kcal, el {porcentaje} % de la meta de tu {comida} ({meta_kcal} kcal).",
     "margen_ampliado": "Para tener opciones suficientes se aceptó un margen de ±{tolerancia} % en la energía.",
-    "macros": "Tiene {proteina} g de proteína, {carbohidratos} g de carbohidratos y {grasa} g de grasa; tu {comida} pide {meta_proteina}, {meta_carbohidratos} y {meta_grasa} g (similitud {similitud}; 1 = idéntica).",
+    "macros": "Tiene {proteina} g de proteína, {carbohidratos} g de carbohidratos y {grasa} g de grasa; tu {comida} pide {meta_proteina}, {meta_carbohidratos} y {meta_grasa} g: la mezcla es {parecido}.",
     "porcion_ajustada": "Se ajustó la cantidad a {cantidad} desde la porción típica para acercarse a tu meta.",
     "combinacion": "Combina {base} ({cantidad_base}) con {acompanamiento} ({cantidad_acompanamiento}): juntos completan la comida.",
     "alergenos": "No contiene {alergenos}, que marcaste en tu perfil.",

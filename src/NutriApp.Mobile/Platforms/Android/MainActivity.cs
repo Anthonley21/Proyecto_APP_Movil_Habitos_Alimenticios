@@ -46,8 +46,13 @@ namespace NutriApp.Mobile
                     var ruta = shell?.CurrentState?.Location?.OriginalString ?? "";
                     if (ruta.StartsWith("//inicio", StringComparison.OrdinalIgnoreCase))
                     {
-                        if (!ruta.StartsWith("//inicio/agua", StringComparison.OrdinalIgnoreCase))
-                            await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() => shell!.GoToAsync("//inicio/agua"));
+                        // ACT-19.1: la pestaña Agua ya no abre la cámara sola; desde el recordatorio sí
+                        await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
+                        {
+                            NutriApp.Mobile.Vistas.AguaPage.AbrirCamaraDesdeRecordatorio();
+                            if (!ruta.StartsWith("//inicio/agua", StringComparison.OrdinalIgnoreCase))
+                                await shell!.GoToAsync("//inicio/agua");
+                        });
                         return;
                     }
                 }

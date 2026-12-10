@@ -73,7 +73,9 @@ public class MenuTests
         Assert.Equal("Seco de carne", almuerzo.Plato);      // sin elegir: la primera sugerencia
         Assert.False(almuerzo.Elegida);
         Assert.Equal("3 opciones", almuerzo.Estado);
-        Assert.Equal("3 opciones · toca para verlas", almuerzo.Pie);
+        Assert.Equal("Ver las 3 opciones ›", almuerzo.Pie);
+        Assert.Equal("Sugerencia", almuerzo.Insignia);        // ACT-19.1: no parece que ya esté elegida
+        Assert.Equal("Te faltan " + TextosMenu.Kcal(925) + ".", vm.Restante);
         Assert.Equal("Combinación de 2 · 331 g", vm.Comidas[0].Detalle);
         Assert.True(almuerzo.TieneFoto);
         Assert.Equal("grupo_cereales.png", vm.Comidas[0].Icono);
@@ -94,7 +96,8 @@ public class MenuTests
         Assert.True(almuerzo.Elegida);
         Assert.Equal("Encebollado", almuerzo.Plato);
         Assert.Equal("Elegida", almuerzo.Estado);
-        Assert.Equal("✓ Elegida · toca para cambiarla", almuerzo.Pie);
+        Assert.Equal("Cambiar mi elección ›", almuerzo.Pie);
+        Assert.Equal("✓ Elegida", almuerzo.Insignia);
         Assert.Contains("Ver opciones", almuerzo.Descripcion);
     }
 
@@ -169,7 +172,7 @@ public class MenuTests
         Assert.Equal("Seco de carne", seco.Nombre);
         Assert.Equal("1 plato (331 g)", seco.Porcion);
         Assert.Equal(TextosMenu.Kcal(485), seco.Kcal);
-        Assert.Equal("98 % de tu almuerzo", seco.Ajuste);
+        Assert.Equal("Cubre el 98 % de tu almuerzo", seco.Ajuste);
         Assert.True(seco.TieneFoto);
         Assert.Equal("Foto: Recetas Kwa", seco.CreditoFoto);
         Assert.False(seco.HayRotacion);
@@ -236,6 +239,9 @@ public class MenuTests
 
         Assert.Equal("", vm.MensajeError);
         Assert.Equal("Listo: Encebollado quedó registrado en tu almuerzo.", vm.Confirmacion);
+        // ACT-19.1: la confirmación también sale dentro de la tarjeta (el aviso de arriba puede quedar fuera de la vista)
+        Assert.Equal("✓ Es tu almuerzo de hoy: ya quedó registrada.", vm.Opciones.Single(o => o.EsElegida).MensajeElegida);
+        Assert.Equal("", vm.Opciones[0].MensajeElegida);
         Assert.Equal("Ya registraste " + TextosMenu.Kcal(470) + " en tu almuerzo.", vm.Registrado);
         var marcada = vm.Opciones.Single(o => o.EsElegida);
         Assert.Equal("Encebollado", marcada.Nombre);
