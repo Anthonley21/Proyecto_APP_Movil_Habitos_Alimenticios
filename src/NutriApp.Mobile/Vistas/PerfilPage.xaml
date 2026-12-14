@@ -26,7 +26,7 @@
                 <Label Grid.Column="1" Text="{Binding TextoPaso}" Style="{StaticResource Ayuda}" FontSize="14"
                        VerticalOptions="Center" />
             </Grid>
-            <ProgressBar Progress="{Binding Progreso}" Margin="12,0,0,0" />
+            <ProgressBar vistas:Suave.Progreso="{Binding Progreso}" Margin="12,0,0,0" />
             <Label Text="{Binding TituloPaso}" Style="{StaticResource Titulo}" Margin="12,6,0,0" />
         </VerticalStackLayout>
 

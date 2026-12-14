@@ -17,7 +17,7 @@
                     <Label Text="{Binding Titulo}" FontSize="14" />
                     <Label Grid.Column="1" Text="{Binding Valor}" FontSize="13" TextColor="{StaticResource Texto2}" />
                 </Grid>
-                <ProgressBar Progress="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="6">
+                <ProgressBar vistas:Suave.Progreso="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="6">
                     <ProgressBar.Triggers>
                         <DataTrigger TargetType="ProgressBar" Binding="{Binding Pasado}" Value="True">
                             <Setter Property="ProgressColor" Value="{StaticResource AvisoTexto}" />
@@ -51,7 +51,7 @@
                                     <Label Grid.Column="1" Text="{Binding Porcentaje}" FontSize="18" FontFamily="OpenSansSemibold"
                                            TextColor="{StaticResource Primary}" VerticalOptions="Center" />
                                 </Grid>
-                                <ProgressBar Progress="{Binding ProgresoKcal}" ProgressColor="{StaticResource Primary}" HeightRequest="10">
+                                <ProgressBar vistas:Suave.Progreso="{Binding ProgresoKcal}" ProgressColor="{StaticResource Primary}" HeightRequest="10">
                                     <ProgressBar.Triggers>
                                         <DataTrigger TargetType="ProgressBar" Binding="{Binding Pasado}" Value="True">
                                             <Setter Property="ProgressColor" Value="{StaticResource AvisoTexto}" />
@@ -64,7 +64,7 @@
                                     <Label Text="💧 Agua" FontSize="14" />
                                     <Label Grid.Column="1" Text="{Binding Agua}" FontSize="14" TextColor="{StaticResource Texto2}" />
                                 </Grid>
-                                <ProgressBar Progress="{Binding ProgresoAgua}" ProgressColor="#2B7BB9" HeightRequest="6" />
+                                <ProgressBar vistas:Suave.Progreso="{Binding ProgresoAgua}" ProgressColor="#2B7BB9" HeightRequest="6" />
                             </VerticalStackLayout>
                         </Border>
 

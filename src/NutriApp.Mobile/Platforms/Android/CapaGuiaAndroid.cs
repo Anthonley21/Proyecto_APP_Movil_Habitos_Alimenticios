@@ -29,6 +29,10 @@ public sealed class CapaGuiaAndroid : FrameLayout
     private readonly Button _saltar, _siguiente;
     private RectF? _hueco;
     private bool _circulo;
+    // ACT-22: el hueco se desliza de un elemento al siguiente en vez de saltar
+    private RectF? _huecoAnterior;
+    private float _avance = 1f;
+    private Android.Animation.ValueAnimator? _animacion;
 
     public CapaGuiaAndroid(Context contexto, Action alSaltar, Action alSiguiente) : base(contexto)
     {
@@ -105,10 +109,31 @@ public sealed class CapaGuiaAndroid : FrameLayout
         _siguiente.Text = textoSiguiente;
         _saltar.Visibility = mostrarSaltar ? ViewStates.Visible : ViewStates.Invisible;
         _tarjeta.ContentDescription = $"{contador}. {titulo}. {texto}";
+        _huecoAnterior = HuecoActual();
         _hueco = hueco;
         _circulo = circulo;
         UbicarTarjeta();
         _tarjeta.Visibility = ViewStates.Visible;
+
+        // ACT-22: la tarjeta aparece con un fundido subiendo un poco; el hueco se desliza a su nuevo lugar
+        _tarjeta.Alpha = 0f;
+        _tarjeta.TranslationY = 16 * _dp;
+        _tarjeta.Animate()!.Alpha(1f)!.TranslationY(0f)!.SetDuration(260)!
+            .SetInterpolator(new Android.Views.Animations.DecelerateInterpolator())!.Start();
+        _animacion?.Cancel();
+        if (_huecoAnterior is not null && _hueco is not null)
+        {
+            _avance = 0f;
+            _animacion = Android.Animation.ValueAnimator.OfFloat(0f, 1f)!;
+            _animacion.SetDuration(320);
+            _animacion.SetInterpolator(new Android.Views.Animations.DecelerateInterpolator());
+            _animacion.Update += (_, e) => { _avance = e.Animation.AnimatedFraction; Invalidate(); };
+            _animacion.Start();
+        }
+        else
+        {
+            _avance = 1f;
+        }
         Invalidate();
         _tarjeta.SendAccessibilityEvent(Android.Views.Accessibility.EventTypes.ViewFocused);
     }
@@ -147,13 +172,26 @@ public sealed class CapaGuiaAndroid : FrameLayout
         _tarjeta.LayoutParameters = lp;
     }
 
+    /// <summary>El hueco tal como se ve ahora (a mitad del deslizamiento, si lo hay).</summary>
+    private RectF? HuecoActual()
+    {
+        if (_hueco is not { } fin)
+            return null;
+        if (_huecoAnterior is not { } ini || _avance >= 1f)
+            return fin;
+        float t = _avance;
+        return new RectF(ini.Left + (fin.Left - ini.Left) * t, ini.Top + (fin.Top - ini.Top) * t,
+            ini.Right + (fin.Right - ini.Right) * t, ini.Bottom + (fin.Bottom - ini.Bottom) * t);
+    }
+
     protected override void DispatchDraw(Canvas canvas)
     {
+        var hueco = HuecoActual();
         // Todo oscuro menos el hueco (regla par-impar: el hueco queda sin pintar)
         using var camino = new Android.Graphics.Path();
         camino.SetFillType(Android.Graphics.Path.FillType.EvenOdd!);
         camino.AddRect(0, 0, Width, Height, Android.Graphics.Path.Direction.Cw!);
-        if (_hueco is { } h)
+        if (hueco is { } h)
         {
             if (_circulo)
                 camino.AddCircle(h.CenterX(), h.CenterY(), Radio(h), Android.Graphics.Path.Direction.Cw!);
@@ -162,7 +200,7 @@ public sealed class CapaGuiaAndroid : FrameLayout
         }
         canvas.DrawPath(camino, _sombra);
 
-        if (_hueco is { } r)
+        if (hueco is { } r)
         {
             if (_circulo)
             {
