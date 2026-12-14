@@ -67,6 +67,9 @@
 
             <Label Text="NutriApp no reemplaza a tu médico o nutricionista."
                    Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
+            <!-- ACT-21.1 · Versión de la app (sale del .csproj) -->
+            <Label Text="{x:Static vistas:VersionApp.Texto}" Style="{StaticResource Ayuda}" FontSize="12"
+                   HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
     </ScrollView>
 </vistas:PaginaBase>
