@@ -10,7 +10,7 @@
 
     <Grid>
         <ScrollView>
-            <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="12" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
                 <!-- Comida | Peso (ACT-18: el agua tiene su propia pestaña, la del centro, con la cámara) -->
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8">

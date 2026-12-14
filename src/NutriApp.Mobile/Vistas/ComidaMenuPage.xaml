@@ -12,7 +12,7 @@
 
     <Grid>
         <ScrollView>
-            <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="12" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
                 <!-- Encabezado -->
                 <VerticalStackLayout Spacing="4" Padding="4,0">

@@ -12,7 +12,7 @@
     <Grid>
         <RefreshView Command="{Binding RefrescarComando}" IsRefreshing="{Binding Refrescando}" RefreshColor="{StaticResource Primary}">
             <ScrollView>
-                <VerticalStackLayout Padding="16,20,16,24" Spacing="12">
+                <VerticalStackLayout Padding="16,20,16,24" Spacing="12" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
                     <!-- Encabezado -->
                     <VerticalStackLayout Spacing="2" Padding="4,0">

@@ -11,7 +11,7 @@
                    Title="">
 
     <ScrollView>
-        <VerticalStackLayout Padding="24,8,24,24" Spacing="18">
+        <VerticalStackLayout Padding="24,8,24,24" Spacing="18" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
             <VerticalStackLayout Spacing="4">
                 <Label Text="Inicia sesión" Style="{StaticResource Titulo}" />
