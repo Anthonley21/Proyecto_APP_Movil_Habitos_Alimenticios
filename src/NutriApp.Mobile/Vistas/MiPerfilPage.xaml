@@ -125,6 +125,24 @@
                     <Button Text="Editar perfil" Style="{StaticResource BotonPrincipal}" Command="{Binding EditarComando}" />
                 </VerticalStackLayout>
 
+                <!-- ACT-20 · Ayuda de cada pantalla y la guía de la primera vez -->
+                <Border Style="{StaticResource Tarjeta}" Padding="14,12">
+                    <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"
+                          SemanticProperties.Description="Ayuda: cómo se usa cada pantalla">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding AyudaComando}" />
+                        </Grid.GestureRecognizers>
+                        <Border Style="{StaticResource IconoBeneficio}" VerticalOptions="Center">
+                            <Label Text="❓" Style="{StaticResource EmojiBeneficio}" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="Ayuda" FontFamily="OpenSansSemibold" FontSize="16" />
+                            <Label Text="Cómo se usa cada pantalla y la guía" Style="{StaticResource Ayuda}" FontSize="13" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="›" FontSize="26" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
                 <Button Text="Cerrar sesión" Style="{StaticResource BotonSecundario}" Command="{Binding CerrarSesionComando}" />
 
                 <!-- ACT-19.1 · Eliminar la cuenta: al crearla se promete «puedo borrar mi cuenta cuando quiera» (LOPDP) -->

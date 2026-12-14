@@ -249,6 +249,27 @@ public class MenuTests
         Assert.False(marcada.ElegirComando.CanExecute(null));
         Assert.True(marcada.MostrarPorque);                   // lo abierto sigue abierto
         Assert.True(vm.Opciones[0].ElegirComando.CanExecute(null));
+
+        // ACT-20: vuelve a Hoy con el mensaje de lo que quedó registrado
+        var (ruta, parametros) = e.Navegacion.Visitas[^1];
+        Assert.Equal(Rutas.Atras, ruta);
+        Assert.Equal("Listo: Encebollado quedó registrado en tu almuerzo.", parametros![Rutas.ParamElegida]);
+    }
+
+    [Fact]
+    public async Task Hoy_muestra_lo_elegido_al_volver_y_lo_quita_en_la_siguiente_visita()
+    {
+        var e = await new Entorno().ConSesionAsync();
+        e.Servidor.Responder("GET", RutaMenu, HttpStatusCode.OK, Ejemplo());
+        var vm = new MenuDiaViewModel(e.Api, e.Navegacion, () => Dia);
+
+        vm.AplicarParametros(new Dictionary<string, object> { [Rutas.ParamElegida] = "Listo: Encebollado quedó registrado en tu almuerzo." });
+        await vm.AlAparecerAsync();
+        Assert.True(vm.HayConfirmacion);
+        Assert.Equal("Listo: Encebollado quedó registrado en tu almuerzo.", vm.Confirmacion);
+
+        await vm.AlAparecerAsync();   // otra visita a Hoy (por ejemplo, desde otra pestaña)
+        Assert.False(vm.HayConfirmacion);
     }
 
     [Fact]
@@ -263,6 +284,7 @@ public class MenuTests
         Assert.Equal("No está entre tus alternativas de almuerzo.", vm.MensajeError);
         Assert.False(vm.HayConfirmacion);
         Assert.DoesNotContain(vm.Opciones, o => o.EsElegida);
+        Assert.DoesNotContain(e.Navegacion.Visitas, v => v.Ruta == Rutas.Atras);   // con error se queda en las opciones
     }
 
     // ------------------------------------------------------------------ textos

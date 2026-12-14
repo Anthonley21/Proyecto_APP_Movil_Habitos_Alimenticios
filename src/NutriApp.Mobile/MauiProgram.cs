@@ -17,6 +17,13 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
+            .ConfigureMauiHandlers(manejadores =>
+            {
+#if ANDROID
+                // ACT-20: tocar la pestaña en la que ya estás vuelve a su inicio (por ejemplo, de Opciones a Hoy)
+                manejadores.AddHandler(typeof(Shell), typeof(ShellNutriApp));
+#endif
+            })
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -38,8 +45,14 @@ public static class MauiProgram
         servicios.AddTransient<LoginViewModel>();
         servicios.AddTransient<PerfilViewModel>();
         servicios.AddTransient<MiPerfilViewModel>();
+        // ACT-20: la guía de la primera vez es una sola para toda la app (la ven todas las pestañas)
+        servicios.AddSingleton<GuiaViewModel>(sp => new GuiaViewModel(sp.GetRequiredService<IAlmacenSeguro>(),
+            sp.GetRequiredService<SesionUsuario>(), sp.GetRequiredService<INavegacion>()));
+        servicios.AddSingleton<GuiaEnPantalla>();   // la capa que oscurece la pantalla e ilumina cada paso
+        servicios.AddTransient<AyudaViewModel>();
         servicios.AddTransient<MenuDiaViewModel>(sp => new MenuDiaViewModel(
-            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>()));
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>(), null,
+            sp.GetRequiredService<GuiaViewModel>()));
         servicios.AddTransient<ComidaMenuViewModel>();
         // ACT-18: agua verificada con foto (ML Kit en Android; en otras plataformas se avisa que no está disponible)
         servicios.AddSingleton<ICamaraAgua, CamaraAgua>();
@@ -62,6 +75,7 @@ public static class MauiProgram
         servicios.AddTransient<LoginPage>();
         servicios.AddTransient<PerfilPage>();
         servicios.AddTransient<ComidaMenuPage>();
+        servicios.AddTransient<AyudaPage>();
 
 #if ANDROID
         // ACT-18 (issue #20): el teclado numérico de Android solo dejaba escribir el punto (según el idioma del
