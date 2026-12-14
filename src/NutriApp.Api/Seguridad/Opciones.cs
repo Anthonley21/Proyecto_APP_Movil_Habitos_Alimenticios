@@ -23,6 +23,13 @@ public sealed class OpcionesJwt
     /// <summary>Validez del token. Corta a propósito: si se roba, sirve poco tiempo.</summary>
     [Range(5, 240)] public int MinutosValidez { get; set; } = 30;
 
+    /// <summary>
+    /// ACT-21 · Validez del token cuando la persona marca «Mantener mi sesión iniciada». La app lo renueva antes de que
+    /// venza, así que mientras abra la app de vez en cuando no vuelve a iniciar sesión. Cerrar sesión o cambiar la
+    /// contraseña lo invalida igual (sello de seguridad).
+    /// </summary>
+    [Range(1, 365)] public int DiasRecordar { get; set; } = 60;
+
     public SymmetricSecurityKey ClaveDeFirma() => new(Encoding.UTF8.GetBytes(Clave));
 }
 

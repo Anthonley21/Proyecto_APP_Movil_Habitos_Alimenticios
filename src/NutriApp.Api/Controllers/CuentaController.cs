@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NutriApp.Api.Contratos;
+using NutriApp.Api.Seguridad;
 using NutriApp.Infrastructure.Persistencia;
 
 namespace NutriApp.Api.Controllers;
@@ -29,6 +30,25 @@ public sealed class CuentaController(
             return Unauthorized();
         await usuarios.UpdateSecurityStampAsync(usuario);
         return NoContent();
+    }
+
+    /// <summary>
+    /// ACT-21 · Renueva una sesión de «Mantener mi sesión iniciada»: entrega un token nuevo con la misma duración.
+    /// La app lo pide al abrirse cuando al token le quedan menos de 30 días. Los tokens normales (30 minutos) no se
+    /// renuevan: hay que iniciar sesión otra vez.
+    /// </summary>
+    [HttpPost("renovar")]
+    [ProducesResponseType<TokenEmitido>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Renovar([FromServices] ServicioTokens tokens)
+    {
+        if (User.FindFirst(ClaimsToken.Recordar)?.Value != "1")
+            return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Esta sesión no se renueva",
+                detail: "Solo se renuevan las sesiones con «Mantener mi sesión iniciada». Inicia sesión otra vez.");
+        var usuario = await usuarios.FindByIdAsync(User.IdUsuario());
+        if (usuario is null)
+            return Unauthorized();
+        return Ok(tokens.Crear(usuario, recordar: true));
     }
 
     /// <summary>Todo lo que NutriApp guarda de ti (derecho de acceso): cuenta, perfil, pesos, registros, elecciones y agua (ACT-07.2).</summary>

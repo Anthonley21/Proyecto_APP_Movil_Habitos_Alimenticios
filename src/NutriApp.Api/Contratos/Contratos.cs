@@ -30,6 +30,12 @@ public sealed record LoginSolicitud
 
     [Required, MaxLength(128)]
     public string Contrasena { get; init; } = string.Empty;
+
+    /// <summary>
+    /// ACT-21 · «Mantener mi sesión iniciada»: el token dura <see cref="Seguridad.OpcionesJwt.DiasRecordar"/> días y la app
+    /// lo renueva sola (POST /api/cuenta/renovar). Sin marcar: los minutos de siempre.
+    /// </summary>
+    public bool Recordar { get; init; }
 }
 
 public sealed record ConfirmarContrasenaSolicitud

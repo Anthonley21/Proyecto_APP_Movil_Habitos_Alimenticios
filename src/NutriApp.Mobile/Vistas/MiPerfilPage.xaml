@@ -125,6 +125,42 @@
                     <Button Text="Editar perfil" Style="{StaticResource BotonPrincipal}" Command="{Binding EditarComando}" />
                 </VerticalStackLayout>
 
+                <!-- ACT-21 · Recordatorios de comidas (se guardan en el celular). Usa su propio ViewModel (MiPerfilPage.xaml.cs). -->
+                <Border x:Name="TarjetaComidas" Style="{StaticResource Tarjeta}" x:DataType="vm:RecordatoriosComidaViewModel">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="Recordarme mis comidas" Style="{StaticResource Subtitulo}" FontSize="15" />
+                                <Label Text="Un aviso a la hora de cada comida para elegir qué comer." Style="{StaticResource Ayuda}" FontSize="13" />
+                            </VerticalStackLayout>
+                            <Switch Grid.Column="1" IsToggled="{Binding Activo}" OnColor="{StaticResource Primary}"
+                                    IsEnabled="{Binding Disponible}" VerticalOptions="Center"
+                                    SemanticProperties.Description="Recordarme mis comidas" />
+                        </Grid>
+
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Activo}" BindableLayout.ItemsSource="{Binding Filas}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilaRecordatorioComida">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" MinimumHeightRequest="48">
+                                        <CheckBox IsChecked="{Binding Activa}" VerticalOptions="Center"
+                                                  SemanticProperties.Description="{Binding Nombre}" />
+                                        <Label Grid.Column="1" Text="{Binding Nombre}" FontSize="15" VerticalOptions="Center" />
+                                        <TimePicker Grid.Column="2" Time="{Binding Hora}" Format="HH:mm" IsEnabled="{Binding Activa}"
+                                                    VerticalOptions="Center" SemanticProperties.Description="{Binding Nombre, StringFormat='Hora del aviso de {0}'}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
+                        <Button Text="Guardar recordatorios" Style="{StaticResource BotonSecundario}"
+                                Command="{Binding GuardarComando}" IsVisible="{Binding Disponible}" />
+                        <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontSize="13"
+                               IsVisible="{Binding HayConfirmacion}" />
+                        <Label Text="{Binding Error}" Style="{StaticResource TextoError}" />
+                        <Label Text="Solo en Android." Style="{StaticResource Ayuda}" FontSize="12" IsVisible="{Binding NoDisponible}" />
+                    </VerticalStackLayout>
+                </Border>
+
                 <!-- ACT-20 · Ayuda de cada pantalla y la guía de la primera vez -->
                 <Border Style="{StaticResource Tarjeta}" Padding="14,12">
                     <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="12" MinimumHeightRequest="48"

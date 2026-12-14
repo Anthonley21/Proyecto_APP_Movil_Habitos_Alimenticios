@@ -20,6 +20,7 @@ public sealed class LoginViewModel : VistaModeloBase
     private string _contrasena = "";
     private bool _mostrarContrasena;
     private string _aviso = "";
+    private bool _recordar;
 
     public LoginViewModel(ClienteNutriApp api, INavegacion navegacion, SesionUsuario sesion)
     {
@@ -74,6 +75,12 @@ public sealed class LoginViewModel : VistaModeloBase
     public bool OcultarContrasena => !MostrarContrasena;
     public string TextoMostrar => MostrarContrasena ? "Ocultar" : "Mostrar";
 
+    /// <summary>
+    /// ACT-21 · «Mantener mi sesión iniciada en este celular». Sin marcar, la sesión dura 30 minutos; marcada, se
+    /// mantiene mientras la persona abra la app de vez en cuando (la app renueva el token sola).
+    /// </summary>
+    public bool Recordar { get => _recordar; set => SetProperty(ref _recordar, value); }
+
     /// <summary>Aviso de estado (cuenta creada, sesión vencida). "" = ninguno.</summary>
     public string Aviso { get => _aviso; private set => SetProperty(ref _aviso, value); }
 
@@ -100,7 +107,7 @@ public sealed class LoginViewModel : VistaModeloBase
         Cargando = true;
         try
         {
-            var r = await _api.IniciarSesionAsync(new LoginSolicitud(Correo.Trim(), Contrasena));
+            var r = await _api.IniciarSesionAsync(new LoginSolicitud(Correo.Trim(), Contrasena, Recordar));
             if (r.Exito)
             {
                 Contrasena = "";

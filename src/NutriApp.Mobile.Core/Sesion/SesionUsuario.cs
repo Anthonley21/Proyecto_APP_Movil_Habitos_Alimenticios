@@ -19,6 +19,10 @@ public sealed class SesionUsuario(IAlmacenSeguro almacen, TimeProvider? reloj = 
     private const string ClaveToken = "nutriapp_token";
     private const string ClaveExpira = "nutriapp_token_expira";
     private const string ClaveCorreo = "nutriapp_correo";
+    private const string ClaveRecordar = "nutriapp_recordar";
+
+    /// <summary>ACT-21 · Una sesión recordada se renueva al abrir la app cuando le quedan menos de estos días.</summary>
+    public static readonly TimeSpan RenovarAntesDe = TimeSpan.FromDays(30);
 
     /// <summary>Margen para no usar un token que vence mientras viaja la petición.</summary>
     public static readonly TimeSpan Margen = TimeSpan.FromMinutes(1);
@@ -29,6 +33,12 @@ public sealed class SesionUsuario(IAlmacenSeguro almacen, TimeProvider? reloj = 
     public DateTimeOffset ExpiraEn { get; private set; }
     public string? Correo { get; private set; }
 
+    /// <summary>ACT-21 · «Mantener mi sesión iniciada»: el token dura días y se renueva solo.</summary>
+    public bool Recordar { get; private set; }
+
+    /// <summary>ACT-21 · Sesión recordada a la que le queda poco: la app pide un token nuevo al abrirse.</summary>
+    public bool DebeRenovar => EstaActiva && Recordar && ExpiraEn - _reloj.GetUtcNow() < RenovarAntesDe;
+
     public bool EstaActiva => Token is not null && ExpiraEn - _reloj.GetUtcNow() > Margen;
 
     /// <summary>Lee la sesión guardada al abrir la app. Si ya venció, la borra.</summary>
@@ -36,6 +46,7 @@ public sealed class SesionUsuario(IAlmacenSeguro almacen, TimeProvider? reloj = 
     {
         Token = await almacen.LeerAsync(ClaveToken);
         Correo = await almacen.LeerAsync(ClaveCorreo);
+        Recordar = await almacen.LeerAsync(ClaveRecordar) == "1";
         var expira = await almacen.LeerAsync(ClaveExpira);
         ExpiraEn = DateTimeOffset.TryParse(expira, System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.RoundtripKind, out var e) ? e : DateTimeOffset.MinValue;
@@ -48,9 +59,11 @@ public sealed class SesionUsuario(IAlmacenSeguro almacen, TimeProvider? reloj = 
         Token = token.Token;
         ExpiraEn = token.ExpiraEn;
         Correo = correo;
+        Recordar = token.Recordar;
         await almacen.GuardarAsync(ClaveToken, token.Token);
         await almacen.GuardarAsync(ClaveExpira, token.ExpiraEn.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
         await almacen.GuardarAsync(ClaveCorreo, correo);
+        await almacen.GuardarAsync(ClaveRecordar, token.Recordar ? "1" : "0");
     }
 
     /// <summary>Borra el token. El correo se puede conservar para rellenar el inicio de sesión.</summary>
@@ -58,8 +71,10 @@ public sealed class SesionUsuario(IAlmacenSeguro almacen, TimeProvider? reloj = 
     {
         Token = null;
         ExpiraEn = DateTimeOffset.MinValue;
+        Recordar = false;
         almacen.Borrar(ClaveToken);
         almacen.Borrar(ClaveExpira);
+        almacen.Borrar(ClaveRecordar);
         if (!conservarCorreo)
         {
             Correo = null;

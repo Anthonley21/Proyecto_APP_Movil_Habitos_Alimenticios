@@ -40,6 +40,19 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
         return r;
     }
 
+    /// <summary>
+    /// ACT-21 · Renueva una sesión de «Mantener mi sesión iniciada» (la app lo hace al abrirse si al token le quedan
+    /// menos de 30 días). Si no se puede (sin internet), la sesión sigue con el token que tiene.
+    /// </summary>
+    public async Task<ResultadoApi<TokenEmitido>> RenovarSesionAsync(CancellationToken ct = default)
+    {
+        var correo = sesion.Correo;
+        var r = await EnviarAsync<TokenEmitido>(HttpMethod.Post, "api/cuenta/renovar", null, true, ct);
+        if (r.Exito && r.Datos is not null && correo is not null)
+            await sesion.IniciarAsync(r.Datos, correo);
+        return r;
+    }
+
     // ---------------------------------------------------------------- Perfil (con token)
 
     /// <summary>ACT-19.1 · Borra la cuenta y todos sus datos (pide la contraseña). 204 = borrada.</summary>

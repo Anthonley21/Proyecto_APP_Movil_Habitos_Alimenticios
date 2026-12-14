@@ -54,7 +54,7 @@ public sealed class GuiaViewModel : ObservableObject
         new(3, Rutas.PestanaProgreso, "📊", "Progreso",
             "Cómo te fue en la semana: tus proteínas, carbohidratos y grasas, y cómo cambia tu peso.", FocoPestana),
         new(4, Rutas.PestanaPerfil, "👤", "Perfil",
-            "Tus datos y tu meta del día. Aquí está «Ayuda»: explica cada pantalla y te deja ver esta guía otra vez.",
+            "Tus datos y tu meta del día. Aquí activas los recordatorios de tus comidas y está «Ayuda», que explica cada pantalla.",
             FocoPestana),
         new(0, Rutas.PestanaHoy, "✅", "¡Listo!",
             "Empieza eligiendo tu desayuno. Si te pierdes, entra a Perfil › Ayuda.", ""),
