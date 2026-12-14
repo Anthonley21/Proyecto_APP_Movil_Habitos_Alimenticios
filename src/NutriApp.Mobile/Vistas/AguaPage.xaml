@@ -14,7 +14,7 @@
 
     <Grid>
         <ScrollView>
-            <VerticalStackLayout Padding="16,16,16,24" Spacing="12">
+            <VerticalStackLayout Padding="16,16,16,24" Spacing="12" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
                 <Label Text="Tu agua de hoy" Style="{StaticResource Titulo}" />
                 <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />

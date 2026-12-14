@@ -7,12 +7,18 @@
                    x:Class="NutriApp.Mobile.Vistas.PerfilPage"
                    x:DataType="vm:PerfilViewModel"
                    Shell.NavBarIsVisible="False"
+                   SafeAreaEdges="None"
                    Title="{Binding TituloPantalla}">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+    <!-- ACT-19.3: sin la barra de Shell, la franja de la hora quedaba clara y sus íconos blancos no se veían. Ahora la
+         raíz es verde y solo deja libre arriba la altura de la barra de estado (franja verde, como en el resto).
+         En horizontal: encabezado y botón a la izquierda, el formulario a la derecha (PerfilPage.xaml.cs). -->
+    <Grid x:Name="Raiz" RowDefinitions="Auto,*,Auto" BackgroundColor="{StaticResource PrimarioOscuro}"
+          SafeAreaEdges="None, Container, None, None">
 
         <!-- Encabezado: volver, «Paso n de 3» y barra de avance (Nielsen 1: estado del sistema) -->
-        <VerticalStackLayout Grid.Row="0" Padding="8,8,20,12" Spacing="6" BackgroundColor="{StaticResource Superficie}">
+        <VerticalStackLayout x:Name="Encabezado" Grid.Row="0" Padding="8,8,20,12" Spacing="6"
+                             BackgroundColor="{StaticResource Superficie}" SafeAreaEdges="Container, None, Container, None">
             <Grid ColumnDefinitions="48,*" ColumnSpacing="4">
                 <Button Text="←" FontSize="22" Style="{StaticResource BotonTexto}" TextColor="{StaticResource Texto}"
                         WidthRequest="48" Command="{Binding AtrasComando}"
@@ -24,8 +30,8 @@
             <Label Text="{Binding TituloPaso}" Style="{StaticResource Titulo}" Margin="12,6,0,0" />
         </VerticalStackLayout>
 
-        <ScrollView Grid.Row="1">
-            <Grid Padding="20,16,20,20">
+        <ScrollView x:Name="ZonaPasos" Grid.Row="1" BackgroundColor="{StaticResource Fondo}" SafeAreaEdges="Container">
+            <Grid Padding="20,16,20,20" MaximumWidthRequest="{StaticResource AnchoContenido}">
 
                 <!-- ============================ Paso 1 · Tus datos ============================ -->
                 <VerticalStackLayout Spacing="16" IsVisible="{Binding EsPaso1}">
@@ -249,7 +255,8 @@
         </ScrollView>
 
         <!-- Pie: botón siempre visible (no hay que bajar para continuar) -->
-        <VerticalStackLayout Grid.Row="2" Padding="20,8,20,20" Spacing="8" BackgroundColor="{StaticResource Fondo}">
+        <VerticalStackLayout x:Name="Pie" Grid.Row="2" Padding="20,8,20,20" Spacing="8" BackgroundColor="{StaticResource Fondo}"
+                             SafeAreaEdges="Container">
             <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
             <Grid>
                 <Button Text="{Binding TextoBoton}" Style="{StaticResource BotonPrincipal}" Command="{Binding ContinuarComando}" />
