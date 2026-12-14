@@ -6,9 +6,10 @@ namespace NutriApp.Mobile.Core.Api;
 
 public sealed record RegistroSolicitud(string Correo, string Contrasena, bool AceptaTratamientoDatos);
 
-public sealed record LoginSolicitud(string Correo, string Contrasena);
+/// <param name="Recordar">ACT-21 · «Mantener mi sesión iniciada»</param>
+public sealed record LoginSolicitud(string Correo, string Contrasena, bool Recordar = false);
 
-public sealed record TokenEmitido(string Token, DateTimeOffset ExpiraEn, string Tipo = "Bearer");
+public sealed record TokenEmitido(string Token, DateTimeOffset ExpiraEn, string Tipo = "Bearer", bool Recordar = false);
 
 public sealed record CondicionSolicitud(int CondicionId, string? IndicacionMedica);
 

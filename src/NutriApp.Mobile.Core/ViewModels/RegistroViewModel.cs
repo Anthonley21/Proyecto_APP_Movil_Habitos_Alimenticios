@@ -21,6 +21,7 @@ public sealed class RegistroViewModel : VistaModeloBase
     private string _contrasena = "";
     private bool _mostrarContrasena;
     private bool _aceptaDatos;
+    private bool _recordar;
     private string _errorCorreo = "";
     private string _errorContrasena = "";
 
@@ -95,6 +96,12 @@ public sealed class RegistroViewModel : VistaModeloBase
         }
     }
 
+    /// <summary>
+    /// ACT-21 · «Mantener mi sesión iniciada en este celular». Sin marcar, la sesión dura 30 minutos; marcada, se
+    /// mantiene mientras la persona abra la app de vez en cuando (la app renueva el token sola).
+    /// </summary>
+    public bool Recordar { get => _recordar; set => SetProperty(ref _recordar, value); }
+
     public string ErrorCorreo { get => _errorCorreo; private set => SetProperty(ref _errorCorreo, value); }
     public string ErrorContrasena { get => _errorContrasena; private set => SetProperty(ref _errorContrasena, value); }
 
@@ -134,7 +141,7 @@ public sealed class RegistroViewModel : VistaModeloBase
                 var correo = Correo.Trim();
                 // ACT-19.1: se inicia sesión de una vez (antes había que volver a escribir correo y contraseña).
                 // Sin perfil, la pestaña Hoy lleva sola al formulario del perfil.
-                var login = await _api.IniciarSesionAsync(new LoginSolicitud(correo, Contrasena));
+                var login = await _api.IniciarSesionAsync(new LoginSolicitud(correo, Contrasena, Recordar));
                 Contrasena = "";   // no se deja la contraseña en memoria más de lo necesario
                 if (login.Exito)
                 {

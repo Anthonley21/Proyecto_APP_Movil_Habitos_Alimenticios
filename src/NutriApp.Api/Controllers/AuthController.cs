@@ -70,7 +70,10 @@ public sealed class AuthController(
         return StatusCode(StatusCodes.Status201Created, new { mensaje = "Cuenta creada. Ahora inicia sesión." });
     }
 
-    /// <summary>Devuelve un token JWT válido por 30 minutos.</summary>
+    /// <summary>
+    /// Devuelve un token JWT válido por 30 minutos o, con «recordar» (ACT-21), por 60 días renovables con
+    /// POST /api/cuenta/renovar.
+    /// </summary>
     [HttpPost("login")]
     [ProducesResponseType<TokenEmitido>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -100,7 +103,7 @@ public sealed class AuthController(
         }
 
         await usuarios.ResetAccessFailedCountAsync(usuario);
-        return Ok(tokens.Crear(usuario));
+        return Ok(tokens.Crear(usuario, s.Recordar));
     }
 
     // Mismo mensaje para correo inexistente, contraseña incorrecta y cuenta bloqueada.

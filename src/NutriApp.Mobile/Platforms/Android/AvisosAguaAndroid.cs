@@ -133,14 +133,19 @@ public sealed class ReceptorAvisoAgua : BroadcastReceiver
     }
 }
 
-/// <summary>ACT-19 · Al reiniciar el teléfono las alarmas se borran: se vuelve a programar el próximo aviso.</summary>
+/// <summary>
+/// ACT-19 · Al reiniciar el teléfono las alarmas se borran: se vuelve a programar el próximo aviso de agua y, desde
+/// ACT-21, también el de comidas.
+/// </summary>
 [BroadcastReceiver(Enabled = true, Exported = true)]
 [IntentFilter(new[] { Intent.ActionBootCompleted })]
 public sealed class ReceptorArranque : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
     {
-        if (context is not null && intent?.Action == Intent.ActionBootCompleted)
-            AvisosAguaAndroid.ProgramarSiguiente(context);
+        if (context is null || intent?.Action != Intent.ActionBootCompleted)
+            return;
+        AvisosAguaAndroid.ProgramarSiguiente(context);
+        AvisosComidaAndroid.ProgramarSiguiente(context);   // ACT-21
     }
 }

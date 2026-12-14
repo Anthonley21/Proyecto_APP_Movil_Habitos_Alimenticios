@@ -1,3 +1,4 @@
+using NutriApp.Mobile.Core.Api;
 using NutriApp.Mobile.Core.Navegacion;
 using NutriApp.Mobile.Core.Sesion;
 using NutriApp.Mobile.Vistas;
@@ -7,11 +8,13 @@ namespace NutriApp.Mobile;
 public partial class AppShell : Shell
 {
     private readonly SesionUsuario _sesion;
+    private readonly ClienteNutriApp _api;
     private bool _revisado;
 
-    public AppShell(SesionUsuario sesion)
+    public AppShell(SesionUsuario sesion, ClienteNutriApp api)
     {
         _sesion = sesion;
+        _api = api;
         InitializeComponent();
         Routing.RegisterRoute(Rutas.Registro, typeof(RegistroPage));
         Routing.RegisterRoute(Rutas.Login, typeof(LoginPage));
@@ -31,7 +34,12 @@ public partial class AppShell : Shell
         {
             await _sesion.CargarAsync();
             if (_sesion.EstaActiva)
+            {
+                // ACT-21: «Mantener mi sesión iniciada» — si al token le queda poco, se pide uno nuevo (sin esperar)
+                if (_sesion.DebeRenovar)
+                    _ = _api.RenovarSesionAsync();
                 await GoToAsync(Rutas.Inicio);
+            }
         }
         catch (Exception ex)
         {

@@ -46,6 +46,20 @@
                 </Border>
             </VerticalStackLayout>
 
+            <!-- ACT-21 · «Mantener mi sesión iniciada»: sin marcar dura 30 minutos; marcada se mantiene y se renueva sola.
+                 Tocar el texto también marca la casilla (objetivo táctil más grande). -->
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                <CheckBox IsChecked="{Binding Recordar}" VerticalOptions="Center"
+                          SemanticProperties.Description="Mantener mi sesión iniciada en este celular" />
+                <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                    <VerticalStackLayout.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="AlTocarRecordar" />
+                    </VerticalStackLayout.GestureRecognizers>
+                    <Label Text="Mantener mi sesión iniciada" FontSize="15" />
+                    <Label Text="No tendrás que volver a ingresar en este celular." Style="{StaticResource Ayuda}" FontSize="12" />
+                </VerticalStackLayout>
+            </Grid>
+
             <!-- Error con texto e ícono, no solo con color (WCAG 3.3.1) -->
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                 <Grid.Triggers>

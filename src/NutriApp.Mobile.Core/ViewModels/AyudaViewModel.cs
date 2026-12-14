@@ -106,6 +106,7 @@ public sealed class AyudaViewModel : VistaModeloBase
             "Ves tu edad, estatura, peso y tu meta diaria de calorías.",
             "«Editar perfil» abre el formulario de 3 pasos: tus datos, tu actividad y objetivo, y tu salud.",
             "Si cambias tu peso, tu actividad o tus condiciones, tu menú se calcula otra vez.",
+            "«Recordarme mis comidas» te avisa a la hora de cada comida; eliges cuáles y a qué hora.",
             "«Cerrar sesión» sale de tu cuenta en este celular.",
             "«Eliminar mi cuenta» borra todos tus datos y no se puede deshacer.",
         ]),
@@ -115,6 +116,7 @@ public sealed class AyudaViewModel : VistaModeloBase
             "¿Por qué no me aparece un alimento? Respetamos tus alergias y tus condiciones de salud, así que algunos no se proponen.",
             "¿De dónde salen los alimentos? De la tabla de composición de alimentos para la población ecuatoriana.",
             "¿Qué pasa con mis datos? Se usan solo para tus recomendaciones y puedes borrarlos cuando quieras.",
+            "¿Por qué me pide iniciar sesión otra vez? Si no marcaste «Mantener mi sesión iniciada», la sesión dura 30 minutos. Márcala la próxima vez que ingreses.",
         ]),
     ];
 

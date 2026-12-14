@@ -48,6 +48,17 @@ public sealed class AvisosNoDisponibles : IAvisosAgua
     public void Cancelar() { }
 }
 
+/// <summary>ACT-21 · Donde no hay avisos del celular (Windows): la tarjeta de recordatorios de comidas lo dice.</summary>
+public sealed class AvisosComidaNoDisponibles : NutriApp.Mobile.Core.Comidas.IAvisosComida
+{
+    public bool Disponible => false;
+    public Task<bool> PedirPermisoAsync() => Task.FromResult(false);
+    public NutriApp.Mobile.Core.Comidas.ConfiguracionAvisosComida Leer() =>
+        new(false, NutriApp.Mobile.Core.Comidas.RecordatorioComida.Predeterminados);
+    public void Programar(IReadOnlyList<NutriApp.Mobile.Core.Comidas.HorarioComida> horarios) { }
+    public void Cancelar() { }
+}
+
 public sealed class ReconocedorNoDisponible : IReconocedorEnvase
 {
     public bool Disponible => false;
