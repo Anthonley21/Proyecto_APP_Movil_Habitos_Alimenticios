@@ -14,6 +14,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.*" />
     <!-- Seguridad: las versiones 2.0 a 2.7.4 tienen una vulnerabilidad conocida; se fuerza una corregida (y < 3.0, que rompe la API) -->
     <PackageReference Include="Microsoft.OpenApi" Version="[2.7.5,3.0.0)" />
+    <!-- ACT-21.1 · Seguridad (aviso NU1903): JwtBearer trae Microsoft.Bcl.Cryptography 10.0.2, que tiene una
+         vulnerabilidad conocida de severidad alta. Se fuerza la última 10.0.x corregida. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.*" />
   </ItemGroup>
 
   <PropertyGroup>
