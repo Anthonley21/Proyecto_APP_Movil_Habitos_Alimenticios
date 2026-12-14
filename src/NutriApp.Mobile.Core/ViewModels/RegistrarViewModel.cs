@@ -34,6 +34,34 @@ public sealed class ResultadoItem(ResultadoBusquedaRespuesta r)
     public bool HayAdvertencia => Advertencia.Length > 0;
 }
 
+/// <summary>
+/// ACT-22 · Un vaso de la pestaña Agua. Se dibuja vacío o lleno; los que pasan de la meta salen como «extra».
+/// </summary>
+public sealed record VasoAgua(int Numero, bool Lleno, bool Extra)
+{
+    public bool Vacio => !Lleno;
+
+    /// <summary>Los vasos de la meta (llenos los ya tomados) y, si pasó la meta, los extra (hasta 6 más).</summary>
+    public static IReadOnlyList<VasoAgua> Armar(int llenos, int meta)
+    {
+        llenos = Math.Max(0, llenos);
+        meta = Math.Max(0, meta);
+        var total = Math.Max(meta, Math.Min(llenos, meta + MaxExtra));
+        return Enumerable.Range(1, total).Select(n => new VasoAgua(n, n <= llenos, n > meta)).ToList();
+    }
+
+    /// <summary>Vasos extra que se dibujan como máximo (para no llenar la pantalla).</summary>
+    public const int MaxExtra = 6;
+
+    /// <summary>"Te faltan 5 vasos.", "¡Cumpliste tu meta de hoy! 💧"…</summary>
+    public static string Estado(int llenos, int meta) =>
+        meta <= 0 ? (llenos == 0 ? "Toma tu primer vaso y regístralo con una foto." : "")
+        : llenos == 0 ? "Toma tu primer vaso y regístralo con una foto."
+        : llenos < meta ? (meta - llenos == 1 ? "Te falta 1 vaso." : $"Te faltan {meta - llenos} vasos.")
+        : llenos == meta ? "¡Cumpliste tu meta de hoy! 💧"
+        : $"¡Meta cumplida! Llevas {VerificacionAgua.TextoVasos(llenos - meta)} más.";
+}
+
 /// <summary>Un registro del día (comida o agua) con su botón de borrar.</summary>
 public sealed record RegistroItem(int Id, string Titulo, string Detalle, string Valor, ICommand BorrarComando);
 
@@ -64,6 +92,8 @@ public sealed class RegistrarViewModel : VistaModeloBase
     private string _texto = "", _mensajeBusqueda = "", _confirmacion = "", _kcalHoy = "", _kcalASumar = "";
     private string _aguaConsumida = "", _aguaMeta = "", _aguaExplicacion = "", _errorAgua = "";
     private double _progresoAgua;
+    private int _vasosLlenos, _vasosMeta;
+    private string _estadoVasos = "";
     private bool _verificando;
     private readonly IReconocedorEnvase? _reconocedor;
     private readonly ICamaraAgua? _camara;
@@ -198,6 +228,17 @@ public sealed class RegistrarViewModel : VistaModeloBase
     /// <summary>"de 7 vasos"</summary>
     public string AguaMeta { get => _aguaMeta; private set => SetProperty(ref _aguaMeta, value); }
     public double ProgresoAgua { get => _progresoAgua; private set => SetProperty(ref _progresoAgua, value); }
+
+    /// <summary>ACT-22 · Los vasos dibujados: se llenan uno a uno con cada foto.</summary>
+    public ObservableCollection<VasoAgua> Vasos { get; } = [];
+    public int VasosLlenos { get => _vasosLlenos; private set => SetProperty(ref _vasosLlenos, value); }
+    public int VasosMeta { get => _vasosMeta; private set => SetProperty(ref _vasosMeta, value); }
+    /// <summary>"Te faltan 5 vasos." / "¡Cumpliste tu meta de hoy! 💧"</summary>
+    public string EstadoVasos { get => _estadoVasos; private set => SetProperty(ref _estadoVasos, value); }
+    public bool MetaAguaCumplida => VasosMeta > 0 && VasosLlenos >= VasosMeta;
+    /// <summary>Lo que lee el lector de pantalla en lugar de cada dibujo: "3 de 8 vasos de agua. Te faltan 5 vasos."</summary>
+    public string DescripcionVasos => $"{VasosLlenos} de {VasosMeta} vasos de agua. {EstadoVasos}";
+
     /// <summary>De dónde sale la meta (EFSA, actividad o el médico).</summary>
     public string AguaExplicacion { get => _aguaExplicacion; private set => SetProperty(ref _aguaExplicacion, value); }
     public ObservableCollection<string> AvisosAgua { get; } = [];
@@ -488,6 +529,17 @@ public sealed class RegistrarViewModel : VistaModeloBase
         AguaConsumida = VerificacionAgua.TextoVasos(VerificacionAgua.Vasos(a.ConsumidoMl));
         AguaMeta = "de " + VerificacionAgua.TextoVasos(VerificacionAgua.MetaVasos(a.Meta.Ml));
         ProgresoAgua = a.Meta.Ml <= 0 ? 0 : Math.Clamp((double)a.ConsumidoMl / a.Meta.Ml, 0, 1);
+        // ACT-22: los vasos dibujados (primero la meta, para que la página sepa cuál se acaba de llenar)
+        var llenos = VerificacionAgua.Vasos(a.ConsumidoMl);
+        var meta = VerificacionAgua.MetaVasos(a.Meta.Ml);
+        Vasos.Clear();
+        foreach (var v in VasoAgua.Armar(llenos, meta))
+            Vasos.Add(v);
+        EstadoVasos = VasoAgua.Estado(llenos, meta);
+        VasosMeta = meta;
+        VasosLlenos = llenos;
+        OnPropertyChanged(nameof(MetaAguaCumplida));
+        OnPropertyChanged(nameof(DescripcionVasos));
         AguaExplicacion = "Cada foto en la que se reconoce tu vaso, taza o botella cuenta como un vaso de agua.";
 
         AvisosAgua.Clear();

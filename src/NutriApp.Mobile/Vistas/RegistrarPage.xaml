@@ -45,7 +45,7 @@
                 </Border>
 
                 <!-- ============================== COMIDA ============================== -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding EsComida}">
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding EsComida}" vistas:Suave.Aparecer="True">
 
                     <Label Text="Anota lo que ya comiste" Style="{StaticResource Subtitulo}" />
                     <Label Text="¿En qué comida?" Style="{StaticResource Etiqueta}" />
@@ -142,7 +142,7 @@
 
                     <!-- Resultados (ACT-19.1: se ocultan mientras se elige la porción, para que la tarjeta de arriba no
                          quede fuera de la vista) -->
-                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Resultados}" IsVisible="{Binding MostrarResultados}">
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Resultados}" IsVisible="{Binding MostrarResultados}" vistas:Suave.Aparecer="True">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:ResultadoItem">
                                 <Border Style="{StaticResource Tarjeta}" Padding="10">
@@ -193,7 +193,7 @@
                 </VerticalStackLayout>
 
                 <!-- ============================== PESO ============================== -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding EsPeso}">
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding EsPeso}" vistas:Suave.Aparecer="True">
                     <Border Style="{StaticResource Tarjeta}">
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*,Auto">
@@ -213,7 +213,7 @@
                                 Command="{Binding RegistrarPesoComando}" />
                     </Grid>
                     <Label Text="{Binding ErrorPeso}" Style="{StaticResource TextoError}" />
-                    <Label Text="{Binding MensajePeso}" FontSize="13" TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding HayMensajePeso}" />
+                    <Label Text="{Binding MensajePeso}" FontSize="13" TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding HayMensajePeso}" vistas:Suave.Aparecer="True" />
                 </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>

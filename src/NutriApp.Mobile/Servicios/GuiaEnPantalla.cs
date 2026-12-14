@@ -103,15 +103,31 @@ public sealed class GuiaEnPantalla
         {
             raiz.AddView(_capa, new AViewGroup.LayoutParams(AViewGroup.LayoutParams.MatchParent, AViewGroup.LayoutParams.MatchParent));
             _capa.Elevation = 100f;
+            // ACT-22: la pantalla se oscurece de a poco
+            _capa.Alpha = 0f;
+            _capa.Animate()!.Alpha(1f)!.SetDuration(250)!.Start();
+        }
+        else if (_capa.Alpha < 1f)
+        {
+            // Se estaba desvaneciendo (la guía se cerró y se volvió a abrir enseguida): se queda visible
+            _capa.Animate()!.Cancel();
+            _capa.Alpha = 1f;
         }
         _capa.BringToFront();
         return _capa;
     }
 
+    /// <summary>ACT-22 · La capa se desvanece y luego se quita.</summary>
     private void Quitar()
     {
-        if (_capa?.Parent is AViewGroup padre)
-            padre.RemoveView(_capa);
+        if (_capa is not { Parent: not null } capa)
+            return;
+        capa.Animate()!.Alpha(0f)!.SetDuration(200)!.WithEndAction(new Java.Lang.Runnable(() =>
+        {
+            if (capa.Parent is AViewGroup p && !_guia.Activa)
+                p.RemoveView(capa);
+            capa.Alpha = 1f;
+        }))!.Start();
     }
 
     /// <summary>

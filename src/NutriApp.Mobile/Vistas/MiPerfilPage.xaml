@@ -44,7 +44,7 @@
                 </Border>
 
                 <!-- Con perfil -->
-                <VerticalStackLayout Spacing="12" IsVisible="{Binding TienePerfil}">
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding TienePerfil}" vistas:Suave.Aparecer="True">
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Border Style="{StaticResource Tarjeta}" Padding="10,12">
                             <VerticalStackLayout HorizontalOptions="Center">
@@ -138,7 +138,7 @@
                                     SemanticProperties.Description="Recordarme mis comidas" />
                         </Grid>
 
-                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Activo}" BindableLayout.ItemsSource="{Binding Filas}">
+                        <VerticalStackLayout Spacing="4" IsVisible="{Binding Activo}" vistas:Suave.Aparecer="True" BindableLayout.ItemsSource="{Binding Filas}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:FilaRecordatorioComida">
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4" MinimumHeightRequest="48">
@@ -155,7 +155,7 @@
                         <Button Text="Guardar recordatorios" Style="{StaticResource BotonSecundario}"
                                 Command="{Binding GuardarComando}" IsVisible="{Binding Disponible}" />
                         <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontSize="13"
-                               IsVisible="{Binding HayConfirmacion}" />
+                               IsVisible="{Binding HayConfirmacion}" vistas:Suave.Aparecer="True" />
                         <Label Text="{Binding Error}" Style="{StaticResource TextoError}" />
                         <Label Text="Solo en Android." Style="{StaticResource Ayuda}" FontSize="12" IsVisible="{Binding NoDisponible}" />
                     </VerticalStackLayout>

@@ -48,7 +48,7 @@
                                            HorizontalOptions="Center" VerticalOptions="Center" />
                                 </Grid>
 
-                                <VerticalStackLayout Spacing="8" IsVisible="{Binding Abierta}" Padding="4,0,0,4"
+                                <VerticalStackLayout Spacing="8" IsVisible="{Binding Abierta}" vistas:Suave.Aparecer="True" Padding="4,0,0,4"
                                                      BindableLayout.ItemsSource="{Binding Puntos}">
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="x:String">

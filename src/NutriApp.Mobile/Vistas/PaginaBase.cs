@@ -35,6 +35,7 @@ public abstract class PaginaBase : ContentPage, IQueryAttributable
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _ = Suave.Entrar(Content);   // ACT-22: la pantalla entra con un fundido corto
         PrepararGuia();
         try
         {

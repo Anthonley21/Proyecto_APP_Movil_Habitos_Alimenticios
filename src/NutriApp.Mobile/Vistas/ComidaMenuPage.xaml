@@ -28,7 +28,7 @@
                     <Label Text="{Binding Confirmacion}" TextColor="{StaticResource PrimarioOscuro}" FontFamily="OpenSansSemibold" FontSize="14"
                            SemanticProperties.Description="{Binding Confirmacion}" />
                 </Border>
-                <Label Text="{Binding Registrado}" Style="{StaticResource Ayuda}" FontSize="13" IsVisible="{Binding HayRegistrado}" />
+                <Label Text="{Binding Registrado}" Style="{StaticResource Ayuda}" FontSize="13" IsVisible="{Binding HayRegistrado}" vistas:Suave.Aparecer="True" />
 
                 <!-- Aviso del motor: pocas opciones, grupo repetido o algo elegido hace poco -->
                 <Border Style="{StaticResource Tarjeta}" BackgroundColor="{StaticResource AvisoFondo}" Stroke="{StaticResource AvisoFondo}"
@@ -77,7 +77,7 @@
 
                                     <!-- «¿Por qué?»: la explicación del motor -->
                                     <Border BackgroundColor="{StaticResource Fondo}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12"
-                                            IsVisible="{Binding MostrarPorque}">
+                                            IsVisible="{Binding MostrarPorque}" vistas:Suave.Aparecer="True">
                                         <VerticalStackLayout Spacing="6">
                                             <Label Text="{Binding Resumen}" FontSize="14" FontFamily="OpenSansSemibold" />
                                             <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Puntos}">
@@ -100,7 +100,7 @@
                                     </Grid>
                                     <!-- ACT-19.1: confirmación donde se tocó «Elegir» -->
                                     <Label Text="{Binding MensajeElegida}" FontSize="13" FontFamily="OpenSansSemibold"
-                                           TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding EsElegida}" />
+                                           TextColor="{StaticResource PrimarioOscuro}" IsVisible="{Binding EsElegida}" vistas:Suave.Aparecer="True" />
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>

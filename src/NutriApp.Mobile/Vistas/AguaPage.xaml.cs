@@ -15,10 +15,48 @@ public partial class AguaPage : PaginaBase
 
     private readonly RecordatoriosAguaViewModel _recordatorios = Servicio<RecordatoriosAguaViewModel>();
 
+    private int _vasosAntes = -1;
+
     public AguaPage() : base(CrearVm())
     {
         InitializeComponent();
         TarjetaRecordatorios.BindingContext = _recordatorios;   // ACT-19
+        ((RegistrarViewModel)BindingContext).PropertyChanged += AlCambiarVasos;   // ACT-22
+    }
+
+    /// <summary>
+    /// ACT-22 · Cuando se suma un vaso, el agua del vaso nuevo sube desde abajo (solo si la persona ya estaba viendo la
+    /// pestaña: al abrirla, los vasos ya tomados aparecen llenos sin animación).
+    /// </summary>
+    private void AlCambiarVasos(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(RegistrarViewModel.VasosLlenos) || sender is not RegistrarViewModel vm)
+            return;
+        var antes = _vasosAntes;
+        _vasosAntes = vm.VasosLlenos;
+        if (antes < 0 || vm.VasosLlenos <= antes)
+            return;
+        var indice = vm.VasosLlenos - 1;
+        Dispatcher.Dispatch(async () =>
+        {
+            try
+            {
+                await Task.Delay(50);   // que la fila de vasos termine de dibujarse
+                if (indice >= FilaVasos.Children.Count || FilaVasos.Children[indice] is not Grid vaso)
+                    return;
+                var agua = vaso.Children.OfType<Grid>().FirstOrDefault()?.Children.OfType<Microsoft.Maui.Controls.Shapes.Path>().FirstOrDefault();
+                if (agua is null)
+                    return;
+                agua.TranslationY = 30;
+                await agua.TranslateTo(0, 0, 700, Easing.CubicOut);
+                await vaso.ScaleTo(1.12, 120);
+                await vaso.ScaleTo(1, 120);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"No se pudo animar el vaso: {ex.Message}");
+            }
+        });
     }
 
     private static RegistrarViewModel CrearVm()

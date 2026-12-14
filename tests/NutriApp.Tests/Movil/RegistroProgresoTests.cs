@@ -70,6 +70,13 @@ public class RegistroProgresoTests
         Assert.Equal("1 vaso", vm.AguaConsumida);          // ACT-18: en vasos, sin ml
         Assert.Equal("de 8 vasos", vm.AguaMeta);
         Assert.Equal(0.125, vm.ProgresoAgua, 3);
+        // ACT-22: 8 vasos dibujados, el primero lleno
+        Assert.Equal(8, vm.Vasos.Count);
+        Assert.Equal(1, vm.Vasos.Count(v => v.Lleno));
+        Assert.True(vm.Vasos[0].Lleno);
+        Assert.Equal("Te faltan 7 vasos.", vm.EstadoVasos);
+        Assert.Equal("1 de 8 vasos de agua. Te faltan 7 vasos.", vm.DescripcionVasos);
+        Assert.False(vm.MetaAguaCumplida);
         Assert.True(vm.HayAvisosAgua);
         Assert.True(vm.HayTomas);
         Assert.Equal("✓ registrada", vm.AguaHoy.Single().Valor);

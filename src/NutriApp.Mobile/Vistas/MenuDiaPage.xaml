@@ -44,7 +44,7 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <VerticalStackLayout Spacing="12" IsVisible="{Binding HayMenu}">
+                    <VerticalStackLayout Spacing="12" IsVisible="{Binding HayMenu}" vistas:Suave.Aparecer="True">
 
                         <!-- Lo que lleva del día (GuiaResumen: lo ilumina la guía de la primera vez) -->
                         <Border x:Name="GuiaResumen" Style="{StaticResource Tarjeta}">
@@ -56,7 +56,7 @@
                                         <Label Text="{Binding Meta}" FontSize="14" VerticalOptions="End" Margin="0,0,0,3" />
                                     </HorizontalStackLayout>
                                 </Grid>
-                                <ProgressBar Progress="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="8" />
+                                <ProgressBar vistas:Suave.Progreso="{Binding Progreso}" ProgressColor="{StaticResource Primary}" HeightRequest="8" />
                                 <Label Text="{Binding Restante}" FontSize="14" TextColor="{StaticResource Texto2}" />
                             </VerticalStackLayout>
                         </Border>
