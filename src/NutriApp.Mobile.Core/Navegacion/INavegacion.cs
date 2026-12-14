@@ -21,6 +21,14 @@ public static class Rutas
     public const string Comida = "comida";
     /// <summary>ACT-19.1 · Pestaña Registrar abierta en «Peso» (desde Progreso).</summary>
     public const string RegistrarPeso = "//inicio/registrar";
+    /// <summary>ACT-20 · Ayuda de cada pantalla (se abre desde Perfil).</summary>
+    public const string Ayuda = "ayuda";
+    /// <summary>ACT-20 · Las 5 pestañas (la guía de la primera vez las recorre).</summary>
+    public const string PestanaHoy = "//inicio/hoy";
+    public const string PestanaRegistrar = "//inicio/registrar";
+    public const string PestanaAgua = "//inicio/agua";
+    public const string PestanaProgreso = "//inicio/progreso";
+    public const string PestanaPerfil = "//inicio/miperfil";
     /// <summary>Vuelve una pantalla atrás.</summary>
     public const string Atras = "..";
 
@@ -34,4 +42,6 @@ public static class Rutas
     public const string ParamModo = "modo";
     public const string ModoEditar = "editar";
     public const string ParamComida = "comida";
+    /// <summary>ACT-20 · Al volver a Hoy después de «Elegir»: el mensaje de lo que quedó registrado.</summary>
+    public const string ParamElegida = "elegida";
 }

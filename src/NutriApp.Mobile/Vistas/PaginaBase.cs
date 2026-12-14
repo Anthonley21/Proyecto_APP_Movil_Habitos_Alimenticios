@@ -21,9 +21,21 @@ public abstract class PaginaBase : ContentPage, IQueryAttributable
 
     protected VistaModeloBase Vm { get; }
 
+
+    /// <summary>
+    /// ACT-20 · Si la guía de la primera vez está abierta, al aparecer una pantalla vuelve a buscar qué iluminar en
+    /// ella (la capa de la guía cubre toda la ventana: <see cref="Servicios.GuiaEnPantalla"/>).
+    /// </summary>
+    private static void PrepararGuia()
+    {
+        if (Servicio<GuiaViewModel>().Activa)
+            Servicio<Servicios.GuiaEnPantalla>().Refrescar();
+    }
+
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        PrepararGuia();
         try
         {
             await Vm.AlAparecerAsync();

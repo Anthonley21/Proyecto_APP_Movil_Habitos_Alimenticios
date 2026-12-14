@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-20 · Ayuda (Perfil › Ayuda): cómo se usa cada pantalla. Cada sección se abre al tocarla, para no mostrar todo el
+     texto de golpe (divulgación progresiva). Arriba, el botón para ver la guía de la primera vez otra vez. -->
+<vistas:PaginaBase xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+                   xmlns:vistas="clr-namespace:NutriApp.Mobile.Vistas"
+                   xmlns:vm="clr-namespace:NutriApp.Mobile.Core.ViewModels;assembly=NutriApp.Mobile.Core"
+                   x:Class="NutriApp.Mobile.Vistas.AyudaPage"
+                   x:DataType="vm:AyudaViewModel"
+                   Title="Ayuda">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,16,16,24" Spacing="12" MaximumWidthRequest="{StaticResource AnchoContenido}">
+
+            <Label Text="¿Cómo se usa NutriApp?" Style="{StaticResource Titulo}" />
+            <Label Text="Toca una pantalla para ver cómo funciona." Style="{StaticResource Ayuda}" FontSize="14" />
+
+            <Border Style="{StaticResource TarjetaVerde}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="¿Prefieres un recorrido?" TextColor="White" FontFamily="OpenSansSemibold" FontSize="16" />
+                    <Label Text="La guía te lleva pestaña por pestaña, igual que la primera vez." TextColor="White" FontSize="14" />
+                    <Button Text="Ver la guía otra vez" Style="{StaticResource BotonSecundario}" Command="{Binding VerGuiaComando}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding MensajeError}" Style="{StaticResource TextoError}" />
+
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Secciones}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SeccionAyuda">
+                        <Border Style="{StaticResource Tarjeta}" Padding="14,12">
+                            <VerticalStackLayout Spacing="10">
+                                <!-- Título: toda la fila se puede tocar (objetivo grande) -->
+                                <Grid ColumnDefinitions="44,*,32" ColumnSpacing="12" MinimumHeightRequest="48"
+                                      SemanticProperties.Description="{Binding Titulo}"
+                                      SemanticProperties.Hint="{Binding Estado}">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding AlternarComando}" />
+                                    </Grid.GestureRecognizers>
+                                    <Border Style="{StaticResource IconoBeneficio}" VerticalOptions="Center">
+                                        <Label Text="{Binding Icono}" Style="{StaticResource EmojiBeneficio}" />
+                                    </Border>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Titulo}" FontFamily="OpenSansSemibold" FontSize="16" />
+                                        <Label Text="{Binding Resumen}" Style="{StaticResource Ayuda}" FontSize="13" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="2" Text="{Binding Signo}" FontSize="24" TextColor="{StaticResource Primary}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Grid>
+
+                                <VerticalStackLayout Spacing="8" IsVisible="{Binding Abierta}" Padding="4,0,0,4"
+                                                     BindableLayout.ItemsSource="{Binding Puntos}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid ColumnDefinitions="16,*">
+                                                <Label Text="•" FontSize="15" TextColor="{StaticResource Primary}" />
+                                                <Label Grid.Column="1" Text="{Binding .}" FontSize="14" TextColor="{StaticResource Texto2}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Label Text="NutriApp no reemplaza a tu médico o nutricionista."
+                   Style="{StaticResource Ayuda}" FontSize="12" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
+</vistas:PaginaBase>

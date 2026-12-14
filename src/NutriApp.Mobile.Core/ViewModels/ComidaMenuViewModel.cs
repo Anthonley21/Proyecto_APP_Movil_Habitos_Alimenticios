@@ -229,6 +229,8 @@ public sealed class ComidaMenuViewModel : VistaModeloBase
                 x.EsElegida = ReferenceEquals(x, o);
             Confirmacion = $"Listo: {o.Nombre} quedó registrado en tu {Comida}.";
             await RecargarSinIndicadorAsync();
+            // ACT-20: vuelve a Hoy, que muestra arriba lo que quedó registrado
+            await _navegacion.IrAAsync(Rutas.Atras, new Dictionary<string, object> { [Rutas.ParamElegida] = Confirmacion });
         }
         finally
         {

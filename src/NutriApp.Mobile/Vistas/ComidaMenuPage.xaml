@@ -37,7 +37,7 @@
                 </Border>
 
                 <!-- Las alternativas -->
-                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Opciones}">
+                <VerticalStackLayout x:Name="GuiaOpciones" Spacing="12" BindableLayout.ItemsSource="{Binding Opciones}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:OpcionMenuItem">
                             <Border Style="{StaticResource Tarjeta}" Padding="12">
@@ -94,8 +94,9 @@
                                     </Border>
 
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                        <Button Text="{Binding TextoPorque}" Style="{StaticResource BotonSecundario}" Command="{Binding PorqueComando}" />
-                                        <Button Grid.Column="1" Text="{Binding TextoElegir}" Style="{StaticResource BotonPrincipal}" Command="{Binding ElegirComando}" />
+                                        <!-- ClassId: la guía de la primera vez ilumina estos dos botones de la primera opción (ACT-20) -->
+                                        <Button ClassId="GuiaPorque" Text="{Binding TextoPorque}" Style="{StaticResource BotonSecundario}" Command="{Binding PorqueComando}" />
+                                        <Button Grid.Column="1" ClassId="GuiaElegir" Text="{Binding TextoElegir}" Style="{StaticResource BotonPrincipal}" Command="{Binding ElegirComando}" />
                                     </Grid>
                                     <!-- ACT-19.1: confirmación donde se tocó «Elegir» -->
                                     <Label Text="{Binding MensajeElegida}" FontSize="13" FontFamily="OpenSansSemibold"

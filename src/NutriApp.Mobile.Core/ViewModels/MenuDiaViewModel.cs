@@ -38,17 +38,21 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     private readonly ClienteNutriApp _api;
     private readonly INavegacion _navegacion;
     private readonly Func<DateOnly> _hoy;
+    private readonly GuiaViewModel? _guia;
     private bool _yaEnvioAlFormulario;
+    private bool _conservarConfirmacion;
+    private string _confirmacion = "";
 
     private bool _hayMenu, _sinPerfil;
     private string _fecha = "", _consumido = "", _meta = "", _restricciones = "", _avisoGeneral = "", _restante = "";
     private double _progreso;
 
-    public MenuDiaViewModel(ClienteNutriApp api, INavegacion navegacion, Func<DateOnly>? hoy = null)
+    public MenuDiaViewModel(ClienteNutriApp api, INavegacion navegacion, Func<DateOnly>? hoy = null, GuiaViewModel? guia = null)
     {
         _api = api;
         _navegacion = navegacion;
         _hoy = hoy ?? (() => DateOnly.FromDateTime(DateTime.Now));
+        _guia = guia;
         AbrirComidaComando = new ComandoAsync(p => AbrirAsync(p as TarjetaComida), alFallar: MostrarFalla);
         CompletarPerfilComando = new ComandoAsync(() => _navegacion.IrAAsync(Rutas.Perfil), alFallar: MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
@@ -71,6 +75,13 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     public bool HayRestricciones => Restricciones.Length > 0;
     public string AvisoGeneral { get => _avisoGeneral; private set => SetProperty(ref _avisoGeneral, value); }
 
+    /// <summary>
+    /// ACT-20 · «Listo: Encebollado quedó registrado en tu almuerzo.» Llega al volver de las opciones después de
+    /// «Elegir» y se ve arriba de Hoy hasta la siguiente vez que se abre la pantalla.
+    /// </summary>
+    public string Confirmacion { get => _confirmacion; private set { if (SetProperty(ref _confirmacion, value)) OnPropertyChanged(nameof(HayConfirmacion)); } }
+    public bool HayConfirmacion => Confirmacion.Length > 0;
+
     public ObservableCollection<TarjetaComida> Comidas { get; } = [];
     public ObservableCollection<string> AvisosSalud { get; } = [];
     public bool HayAvisosSalud => AvisosSalud.Count > 0;
@@ -81,10 +92,23 @@ public sealed class MenuDiaViewModel : VistaModeloBase
 
     public override Task AlAparecerAsync() => CargarAsync();
 
+    public override void AplicarParametros(IDictionary<string, object> parametros)
+    {
+        var elegida = Texto(parametros, Rutas.ParamElegida);
+        if (elegida.Length == 0)
+            return;
+        Confirmacion = elegida;
+        _conservarConfirmacion = true;
+    }
+
     public async Task CargarAsync()
     {
         Cargando = true;
         MensajeError = "";
+        if (_conservarConfirmacion)
+            _conservarConfirmacion = false;   // se ve en esta carga; en la siguiente ya no
+        else
+            Confirmacion = "";
         try
         {
             Fecha = TextosMenu.Fecha(_hoy());
@@ -110,6 +134,8 @@ public sealed class MenuDiaViewModel : VistaModeloBase
             Mostrar(r.Datos!);
             SinPerfil = false;
             HayMenu = true;
+            if (_guia is not null)
+                await _guia.IniciarSiCorrespondeAsync();   // ACT-20: la primera vez, la guía
         }
         finally
         {

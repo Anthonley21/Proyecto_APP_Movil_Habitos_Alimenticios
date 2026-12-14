@@ -46,6 +46,7 @@ public sealed class MiPerfilViewModel : VistaModeloBase
             new Dictionary<string, object> { [Rutas.ParamModo] = Rutas.ModoEditar }), alFallar: MostrarFalla);
         CompletarComando = new ComandoAsync(() => _navegacion.IrAAsync(Rutas.Perfil), alFallar: MostrarFalla);
         CerrarSesionComando = new ComandoAsync(CerrarSesionAsync, alFallar: MostrarFalla);
+        AyudaComando = new ComandoAsync(() => _navegacion.IrAAsync(Rutas.Ayuda), alFallar: MostrarFalla);   // ACT-20
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
         PedirEliminarComando = new Comando(() => { ConfirmandoEliminar = !ConfirmandoEliminar; ContrasenaEliminar = ""; ErrorEliminar = ""; });
         _eliminar = new ComandoAsync(EliminarCuentaAsync, () => ContrasenaEliminar.Length > 0 && !Cargando, MostrarFalla);
@@ -80,6 +81,8 @@ public sealed class MiPerfilViewModel : VistaModeloBase
     public ICommand EditarComando { get; }
     public ICommand CompletarComando { get; }
     public ICommand CerrarSesionComando { get; }
+    /// <summary>ACT-20 · Abre la ayuda de cada pantalla (desde ahí se puede ver la guía otra vez).</summary>
+    public ICommand AyudaComando { get; }
     public ICommand ReintentarComando { get; }
 
     // ---------------------------------------------------------------- ACT-19.1 · Eliminar la cuenta
