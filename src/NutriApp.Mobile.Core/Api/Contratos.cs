@@ -11,6 +11,12 @@ public sealed record LoginSolicitud(string Correo, string Contrasena, bool Recor
 
 public sealed record TokenEmitido(string Token, DateTimeOffset ExpiraEn, string Tipo = "Bearer", bool Recordar = false);
 
+/// <summary>ACT-23 · Un botón de un aviso: acción "cerrar", "enlace" (Valor = https://…) o "pestana" (Valor = hoy, registrar…).</summary>
+public sealed record BotonAviso(string Texto, string Accion, string? Valor, string Estilo);
+
+/// <summary>ACT-23 · Un aviso que manda el servidor para mostrar en una ventana.</summary>
+public sealed record AvisoRespuesta(int Id, string Titulo, string Mensaje, IReadOnlyList<BotonAviso> Botones, bool UnaSolaVez);
+
 public sealed record CondicionSolicitud(int CondicionId, string? IndicacionMedica);
 
 public sealed record PerfilSolicitud(

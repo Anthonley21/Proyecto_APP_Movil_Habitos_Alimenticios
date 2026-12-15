@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -162,13 +161,10 @@ public sealed class EstudioController(NutriAppDbContext db, IConfiguration confi
     private IActionResult? Autorizar()
     {
         var clave = configuracion["Estudio:Clave"];
-        if (string.IsNullOrWhiteSpace(clave) || clave.Length < 24)
+        if (!ClaveServidor.Configurada(clave))
             return NotFound();
-        var enviada = Request.Headers[Cabecera].ToString();
-        var a = Encoding.UTF8.GetBytes(clave);
-        var b = Encoding.UTF8.GetBytes(enviada);
         // Comparación en tiempo constante (no se puede adivinar la clave midiendo cuánto tarda)
-        return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b)
+        return ClaveServidor.Coincide(clave!, Request.Headers[Cabecera].ToString())
             ? null
             : Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Clave del estudio incorrecta");
     }

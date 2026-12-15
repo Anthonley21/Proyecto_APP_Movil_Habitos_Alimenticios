@@ -27,6 +27,9 @@ public class FabricaApi : WebApplicationFactory<Program>
     /// <summary>ACT-21 · Clave del endpoint del estudio, solo para pruebas.</summary>
     public const string ClaveEstudio = "clave-del-estudio-solo-para-pruebas-0123";
 
+    /// <summary>ACT-23 · Clave de administración de avisos, solo para pruebas.</summary>
+    public const string ClaveAdmin = "clave-de-administracion-solo-pruebas-0123";
+
     private readonly string _nombreBase = "nutriapp-pruebas-" + Guid.NewGuid().ToString("N");
 
     static FabricaApi()
@@ -35,6 +38,7 @@ public class FabricaApi : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("ConnectionStrings__NutriApp", "Host=no-se-usa-en-pruebas");
         Environment.SetEnvironmentVariable("Jwt__Clave", ClavePruebas);
         Environment.SetEnvironmentVariable("Estudio__Clave", ClaveEstudio);   // ACT-21
+        Environment.SetEnvironmentVariable("Admin__Clave", ClaveAdmin);       // ACT-23
     }
 
     /// <summary>Peticiones por minuto a /api/auth (alto para que las pruebas normales no choquen con el límite).</summary>
