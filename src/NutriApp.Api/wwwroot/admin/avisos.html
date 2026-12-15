@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<!-- ACT-23 · Página de administración de avisos de NutriApp.
+     Pide la clave de administración (variable Admin__Clave en Render) y la guarda solo mientras la pestaña está
+     abierta (sessionStorage). Cada llamada a /api/admin/avisos la envía en la cabecera X-Clave-Admin. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>NutriApp · Avisos</title>
+<style>
+  :root {
+    --verde: #2E6B3C; --verde-oscuro: #1F4A29; --verde-claro: #E3EEE3;
+    --fondo: #F5F6F1; --superficie: #FFFFFF; --texto: #1C211C; --texto2: #3D453D; --texto3: #5A635A;
+    --borde: #E1E5DF; --borde-campo: #8A948A; --error: #B3261E; --aviso: #FEF3C7; --aviso-texto: #92400E;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--fondo); color: var(--texto); font-size: 15px; }
+  header { background: var(--verde); color: #fff; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  .oculto { display: none !important; }
+  .tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 20px; }
+  h2 { font-size: 17px; margin: 0 0 14px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6px; }
+  .ayuda { color: var(--texto3); font-size: 13px; font-weight: 400; margin-top: 4px; }
+  input, textarea, select { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--borde-campo); border-radius: 10px; background: #fff; color: var(--texto); }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus, select:focus, button:focus-visible { outline: 3px solid #9CC79F; outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--borde-campo); background: #fff; color: var(--verde-oscuro); cursor: pointer; min-height: 44px; }
+  button.principal { background: var(--verde); color: #fff; border-color: var(--verde); }
+  button.peligro { color: var(--error); border-color: var(--error); }
+  button.texto { border: none; background: none; padding: 6px 8px; min-height: 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  .fila { display: grid; gap: 12px; }
+  .dos { grid-template-columns: 1fr 1fr; }
+  .rejilla { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .rejilla, .dos { grid-template-columns: 1fr; } }
+  .boton-edit { border: 1px solid var(--borde); border-radius: 12px; padding: 12px; margin-top: 10px; background: var(--fondo); }
+  .boton-edit .cabecera { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; }
+  .boton-edit .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .boton-edit .campos > div:first-child { grid-column: 1 / -1; }
+  .boton-edit label { margin: 0 0 4px; font-size: 13px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-weight: 600; font-size: 14px; }
+  .check input { width: 20px; height: 20px; margin: 0; flex: none; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .mensaje { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+  .mensaje.ok { background: var(--verde-claro); color: var(--verde-oscuro); }
+  .mensaje.error { background: #FCE8E6; color: var(--error); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { color: var(--texto3); font-weight: 600; font-size: 13px; }
+  tr.elegido td { background: var(--verde-claro); }
+  tbody tr { cursor: pointer; }
+  .estado { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .estado.activo { background: var(--verde-claro); color: var(--verde-oscuro); }
+  .estado.programado { background: #E3EDF7; color: #1D4F7A; }
+  .estado.terminado, .estado.apagado { background: #ECECEC; color: #555; }
+  /* Vista previa: un celular con la ventana del aviso */
+  .celular { width: 300px; max-width: 100%; margin: 0 auto; border: 10px solid #222; border-radius: 34px; background: #F5F6F1; height: 560px; position: relative; overflow: hidden; }
+  .celular .fondo-app { padding: 22px 16px; opacity: .55; }
+  .celular .fondo-app div { height: 64px; background: #fff; border-radius: 14px; margin-bottom: 10px; border: 1px solid var(--borde); }
+  .celular .sombra { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .celular .ventana { background: #fff; border-radius: 20px; padding: 20px; width: 100%; max-height: 100%; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+  .celular .ventana h3 { margin: 0 0 8px; font-size: 18px; }
+  .celular .ventana p { margin: 0 0 16px; color: var(--texto2); font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+  .celular .ventana .b { display: block; width: 100%; text-align: center; padding: 11px; border-radius: 12px; font-weight: 600; font-size: 14px; margin-top: 8px; border: 1px solid var(--borde-campo); color: var(--verde-oscuro); background: #fff; }
+  .celular .ventana .b.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .vacio { color: var(--texto3); padding: 16px 4px; }
+  .entrar { max-width: 420px; margin: 60px auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NutriApp · Avisos</h1>
+  <button id="salir" class="oculto" type="button">Salir</button>
+</header>
+
+<main>
+  <!-- Clave de administración -->
+  <section id="pantallaEntrar" class="tarjeta entrar">
+    <h2>Ingresa la clave de administración</h2>
+    <p class="ayuda">Es la variable <strong>Admin__Clave</strong> configurada en Render. Se guarda solo mientras esta pestaña esté abierta.</p>
+    <form id="formEntrar">
+      <label for="clave">Clave</label>
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <div class="acciones"><button class="principal" type="submit">Entrar</button></div>
+      <div id="mensajeEntrar" class="mensaje error oculto" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="pantallaAvisos" class="oculto">
+    <div class="tarjeta" style="margin-bottom:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h2 style="margin:0">Avisos publicados</h2>
+        <button id="nuevo" class="principal" type="button">+ Nuevo aviso</button>
+      </div>
+      <div style="overflow-x:auto;margin-top:12px">
+        <table>
+          <thead><tr><th>Título</th><th>Estado</th><th>Se muestra</th><th>Público</th><th>Frecuencia</th><th>Respuestas</th></tr></thead>
+          <tbody id="lista"></tbody>
+        </table>
+        <div id="listaVacia" class="vacio oculto">Todavía no hay avisos. Crea el primero con «+ Nuevo aviso».</div>
+      </div>
+    </div>
+
+    <div class="rejilla">
+      <form id="formAviso" class="tarjeta" novalidate>
+        <h2 id="tituloForm">Nuevo aviso</h2>
+
+        <label for="titulo">Título</label>
+        <input id="titulo" maxlength="80" required>
+
+        <label for="texto">Mensaje <span class="ayuda">(puedes usar saltos de línea)</span></label>
+        <textarea id="texto" maxlength="1000" required></textarea>
+
+        <label>Botones <span class="ayuda">(de 1 a 3)</span></label>
+        <div id="botones"></div>
+        <button id="agregarBoton" class="texto" type="button">+ Agregar botón</button>
+
+        <div class="fila dos">
+          <div>
+            <label for="desde">Desde <span class="ayuda">(vacío = desde ya)</span></label>
+            <input id="desde" type="datetime-local">
+          </div>
+          <div>
+            <label for="hasta">Hasta <span class="ayuda">(vacío = sin fin)</span></label>
+            <input id="hasta" type="datetime-local">
+          </div>
+        </div>
+
+        <label for="dias">A quién va</label>
+        <select id="publico">
+          <option value="todos">A todos</option>
+          <option value="dias">Solo a quienes llevan al menos N días de uso</option>
+        </select>
+        <div id="filaDias" class="oculto">
+          <label for="dias">Días de uso <span class="ayuda">(días distintos en que registró comida, agua o peso)</span></label>
+          <input id="dias" type="number" min="1" max="365" value="14">
+        </div>
+
+        <label for="frecuencia">Cuántas veces se muestra</label>
+        <select id="frecuencia">
+          <option value="hasta">Cada vez que abre la app, hasta que toque un botón</option>
+          <option value="una">Una sola vez</option>
+        </select>
+
+        <label class="check"><input id="activo" type="checkbox" checked> Activo <span class="ayuda" style="margin:0">(apagado no se muestra a nadie, pero se conservan sus respuestas)</span></label>
+
+        <div class="acciones">
+          <button class="principal" type="submit" id="guardar">Guardar</button>
+          <button type="button" id="cancelar">Cancelar</button>
+          <button type="button" class="peligro oculto" id="borrar">Borrar</button>
+        </div>
+        <div id="mensajeForm" class="mensaje oculto" role="status"></div>
+      </form>
+
+      <div class="tarjeta">
+        <h2>Vista previa</h2>
+        <div class="celular" aria-label="Vista previa del aviso en el celular">
+          <div class="fondo-app"><div></div><div></div><div></div><div></div><div></div></div>
+          <div class="sombra">
+            <div class="ventana">
+              <h3 id="pTitulo"></h3>
+              <p id="pTexto"></p>
+              <div id="pBotones"></div>
+            </div>
+          </div>
+        </div>
+        <p class="ayuda" style="text-align:center">Así se verá en la app, encima de todo.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const API = "/api/admin/avisos";
+  const PESTANAS = [["hoy", "Hoy"], ["registrar", "Registrar"], ["agua", "Agua"], ["progreso", "Progreso"], ["miperfil", "Perfil"]];
+  const $ = id => document.getElementById(id);
+  let avisos = [];
+  let editando = null;   // id del aviso que se edita, o null si es nuevo
+
+  // ---------------------------------------------------------------- clave
+  const leerClave = () => { try { return sessionStorage.getItem("nutriapp_admin") || ""; } catch { return ""; } };
+  const guardarClave = c => { try { c ? sessionStorage.setItem("nutriapp_admin", c) : sessionStorage.removeItem("nutriapp_admin"); } catch {} };
+
+  async function llamar(metodo, ruta, cuerpo) {
+    const r = await fetch(ruta, {
+      method: metodo,
+      headers: { "X-Clave-Admin": leerClave(), "Content-Type": "application/json", "Accept": "application/json" },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+    if (r.status === 401) { salir("La clave no es correcta."); throw new Error("401"); }
+    if (r.status === 404 && ruta === API) { salir("La administración de avisos no está configurada en el servidor (falta Admin__Clave)."); throw new Error("404"); }
+    if (r.status === 429) throw new Error("Hiciste muchos intentos seguidos. Espera un minuto.");
+    if (r.status === 204) return null;
+    const datos = await r.json().catch(() => null);
+    if (!r.ok) {
+      const errores = datos && datos.errors ? Object.values(datos.errors).flat().join(" ") : "";
+      throw new Error(errores || (datos && (datos.detail || datos.title)) || "No se pudo completar.");
+    }
+    return datos;
+  }
+
+  function salir(motivo) {
+    guardarClave("");
+    $("pantallaAvisos").classList.add("oculto");
+    $("salir").classList.add("oculto");
+    $("pantallaEntrar").classList.remove("oculto");
+    const m = $("mensajeEntrar");
+    m.textContent = motivo || "";
+    m.classList.toggle("oculto", !motivo);
+  }
+
+  $("formEntrar").addEventListener("submit", async e => {
+    e.preventDefault();
+    guardarClave($("clave").value.trim());
+    $("clave").value = "";
+    await entrar();
+  });
+  $("salir").addEventListener("click", () => salir(""));
+
+  async function entrar() {
+    try {
+      await cargar();
+      $("pantallaEntrar").classList.add("oculto");
+      $("pantallaAvisos").classList.remove("oculto");
+      $("salir").classList.remove("oculto");
+      nuevo();
+    } catch (err) {
+      if (err.message !== "401" && err.message !== "404") salir(err.message);
+    }
+  }
+
+  // ---------------------------------------------------------------- lista
+  const fecha = iso => iso ? new Date(iso).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" }) : "";
+  const texto = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function cargar() {
+    avisos = await llamar("GET", API);
+    const cuerpo = $("lista");
+    cuerpo.innerHTML = "";
+    $("listaVacia").classList.toggle("oculto", avisos.length > 0);
+    for (const a of avisos) {
+      const fila = document.createElement("tr");
+      fila.tabIndex = 0;
+      if (a.id === editando) fila.classList.add("elegido");
+      const cuando = a.desde || a.hasta ? `${a.desde ? "desde " + fecha(a.desde) : "ya"}${a.hasta ? "<br>hasta " + fecha(a.hasta) : ""}` : "Siempre";
+      const porBoton = a.botones.map((b, i) => `${texto(b.texto)}: ${a.respuestasPorBoton[i] ?? 0}`).join("<br>");
+      fila.innerHTML = `<td><strong>${texto(a.titulo)}</strong></td>
+        <td><span class="estado ${a.estado}">${a.estado}</span></td>
+        <td>${cuando}</td>
+        <td>${a.diasMinimosUso > 0 ? "≥ " + a.diasMinimosUso + " días de uso" : "Todos"}</td>
+        <td>${a.unaSolaVez ? "Una vez" : "Hasta tocar un botón"}</td>
+        <td>${a.unaSolaVez ? "Vistos: " + a.vistos + "<br>" : ""}${porBoton}</td>`;
+      fila.addEventListener("click", () => editar(a));
+      fila.addEventListener("keydown", e => { if (e.key === "Enter") editar(a); });
+      cuerpo.appendChild(fila);
+    }
+  }
+
+  // ---------------------------------------------------------------- formulario
+  function botonVacio() { return { texto: "Entendido", accion: "cerrar", valor: "", estilo: "principal" }; }
+
+  function dibujarBotones(lista) {
+    const cont = $("botones");
+    cont.innerHTML = "";
+    lista.forEach((b, i) => {
+      const caja = document.createElement("div");
+      caja.className = "boton-edit";
+      caja.innerHTML = `
+        <div class="cabecera">Botón ${i + 1}<button type="button" class="texto quitar" ${lista.length === 1 ? "disabled" : ""}>Quitar</button></div>
+        <div class="campos">
+          <div><label>Texto</label><input class="b-texto" maxlength="30" value="${texto(b.texto)}"></div>
+          <div><label>Acción</label>
+            <select class="b-accion">
+              <option value="cerrar">Cerrar el aviso</option>
+              <option value="enlace">Abrir un enlace</option>
+              <option value="pestana">Ir a una pestaña</option>
+            </select></div>
+          <div><label>Estilo</label>
+            <select class="b-estilo">
+              <option value="principal">Principal (verde)</option>
+              <option value="secundario">Secundario (con borde)</option>
+            </select></div>
+          <div class="campo-enlace" style="grid-column:1/-1"><label>Enlace (https://…)</label><input class="b-enlace" type="url" placeholder="https://forms.gle/…" value="${texto(b.accion === "enlace" ? b.valor : "")}"></div>
+          <div class="campo-pestana" style="grid-column:1/-1"><label>Pestaña</label>
+            <select class="b-pestana">${PESTANAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
+        </div>`;
+      caja.querySelector(".b-accion").value = b.accion || "cerrar";
+      caja.querySelector(".b-estilo").value = b.estilo || "principal";
+      if (b.accion === "pestana" && b.valor) caja.querySelector(".b-pestana").value = b.valor;
+      const mostrarCampos = () => {
+        const acc = caja.querySelector(".b-accion").value;
+        caja.querySelector(".campo-enlace").classList.toggle("oculto", acc !== "enlace");
+        caja.querySelector(".campo-pestana").classList.toggle("oculto", acc !== "pestana");
+      };
+      mostrarCampos();
+      caja.querySelector(".b-accion").addEventListener("change", () => { mostrarCampos(); previa(); });
+      caja.querySelectorAll("input,select").forEach(x => x.addEventListener("input", previa));
+      caja.querySelector(".quitar").addEventListener("click", () => { const l = leerBotones(); l.splice(i, 1); dibujarBotones(l); previa(); });
+      cont.appendChild(caja);
+    });
+    $("agregarBoton").classList.toggle("oculto", lista.length >= 3);
+  }
+
+  function leerBotones() {
+    return [...document.querySelectorAll("#botones .boton-edit")].map(c => {
+      const accion = c.querySelector(".b-accion").value;
+      return {
+        texto: c.querySelector(".b-texto").value.trim(),
+        accion,
+        valor: accion === "enlace" ? c.querySelector(".b-enlace").value.trim() : accion === "pestana" ? c.querySelector(".b-pestana").value : null,
+        estilo: c.querySelector(".b-estilo").value,
+      };
+    });
+  }
+
+  $("agregarBoton").addEventListener("click", () => {
+    const l = leerBotones();
+    if (l.length < 3) { l.push({ texto: "Ver más", accion: "enlace", valor: "", estilo: "secundario" }); dibujarBotones(l); previa(); }
+  });
+
+  // datetime-local trabaja en hora local sin zona: se convierte a ISO (UTC) al guardar y al revés al editar
+  const aLocal = iso => { if (!iso) return ""; const d = new Date(iso); const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const aIso = local => local ? new Date(local).toISOString() : null;
+
+  $("publico").addEventListener("change", () => $("filaDias").classList.toggle("oculto", $("publico").value !== "dias"));
+  ["titulo", "texto"].forEach(id => $(id).addEventListener("input", previa));
+
+  function nuevo() {
+    editando = null;
+    $("tituloForm").textContent = "Nuevo aviso";
+    $("titulo").value = "";
+    $("texto").value = "";
+    dibujarBotones([botonVacio()]);
+    $("desde").value = ""; $("hasta").value = "";
+    $("publico").value = "todos"; $("dias").value = 14; $("filaDias").classList.add("oculto");
+    $("frecuencia").value = "hasta";
+    $("activo").checked = true;
+    $("borrar").classList.add("oculto");
+    mensaje("");
+    marcarFila();
+    previa();
+  }
+
+  function editar(a) {
+    editando = a.id;
+    $("tituloForm").textContent = "Editar aviso";
+    $("titulo").value = a.titulo;
+    $("texto").value = a.mensaje;
+    dibujarBotones(a.botones.length ? a.botones : [botonVacio()]);
+    $("desde").value = aLocal(a.desde); $("hasta").value = aLocal(a.hasta);
+    $("publico").value = a.diasMinimosUso > 0 ? "dias" : "todos";
+    $("dias").value = a.diasMinimosUso > 0 ? a.diasMinimosUso : 14;
+    $("filaDias").classList.toggle("oculto", a.diasMinimosUso <= 0);
+    $("frecuencia").value = a.unaSolaVez ? "una" : "hasta";
+    $("activo").checked = a.activo;
+    $("borrar").classList.remove("oculto");
+    mensaje("");
+    marcarFila();
+    previa();
+    $("formAviso").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function marcarFila() {
+    [...$("lista").children].forEach((tr, i) => tr.classList.toggle("elegido", avisos[i] && avisos[i].id === editando));
+  }
+
+  function mensaje(t, tipo) {
+    const m = $("mensajeForm");
+    m.textContent = t;
+    m.className = "mensaje " + (tipo || "ok") + (t ? "" : " oculto");
+  }
+
+  $("nuevo").addEventListener("click", nuevo);
+  $("cancelar").addEventListener("click", nuevo);
+
+  $("formAviso").addEventListener("submit", async e => {
+    e.preventDefault();
+    const cuerpo = {
+      titulo: $("titulo").value.trim(),
+      mensaje: $("texto").value.trim(),
+      botones: leerBotones(),
+      desde: aIso($("desde").value),
+      hasta: aIso($("hasta").value),
+      diasMinimosUso: $("publico").value === "dias" ? Number($("dias").value) || 0 : 0,
+      unaSolaVez: $("frecuencia").value === "una",
+      activo: $("activo").checked,
+    };
+    $("guardar").disabled = true;
+    try {
+      const r = editando === null ? await llamar("POST", API, cuerpo) : await llamar("PUT", `${API}/${editando}`, cuerpo);
+      editando = r.id;
+      await cargar();
+      const actual = avisos.find(a => a.id === editando);
+      if (actual) editar(actual);
+      mensaje("Guardado. " + (cuerpo.activo ? "La app lo mostrará la próxima vez que abran Hoy." : "Está apagado: no se muestra a nadie."));
+    } catch (err) {
+      if (err.message !== "401") mensaje(err.message, "error");
+    } finally {
+      $("guardar").disabled = false;
+    }
+  });
+
+  $("borrar").addEventListener("click", async () => {
+    if (editando === null) return;
+    const a = avisos.find(x => x.id === editando);
+    if (!confirm(`¿Borrar «${a ? a.titulo : ""}» y todas sus respuestas? No se puede deshacer.\n\nPara dejar de mostrarlo sin perder las respuestas, mejor desmarca «Activo».`)) return;
+    try {
+      await llamar("DELETE", `${API}/${editando}`);
+      await cargar();
+      nuevo();
+      mensaje("Aviso borrado.");
+    } catch (err) {
+      if (err.message !== "401") mensaje(err.message, "error");
+    }
+  });
+
+  // ---------------------------------------------------------------- vista previa
+  function previa() {
+    $("pTitulo").textContent = $("titulo").value || "Título del aviso";
+    $("pTexto").textContent = $("texto").value || "Aquí va el mensaje.";
+    const cont = $("pBotones");
+    cont.innerHTML = "";
+    for (const b of leerBotones()) {
+      const d = document.createElement("div");
+      d.className = "b" + (b.estilo === "principal" ? " principal" : "");
+      d.textContent = b.texto || "Botón";
+      cont.appendChild(d);
+    }
+  }
+
+  if (leerClave()) entrar(); else salir("");
+})();
+</script>
+</body>
+</html>

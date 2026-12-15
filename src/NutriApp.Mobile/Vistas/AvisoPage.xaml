@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-23 · Ventana de un aviso del equipo, encima de todo: fondo oscuro y una tarjeta con el título, el mensaje y de 1 a
+     3 botones (los arma el servidor). Se abre como página modal transparente (PresentadorAvisos). -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:avisos="clr-namespace:NutriApp.Mobile.Core.Avisos;assembly=NutriApp.Mobile.Core"
+             x:Class="NutriApp.Mobile.Vistas.AvisoPage"
+             x:DataType="avisos:AvisoViewModel"
+             BackgroundColor="#A6000000"
+             Shell.PresentationMode="ModalNotAnimated"
+             Shell.NavBarIsVisible="False">
+
+    <Grid Padding="20">
+        <Border x:Name="Tarjeta" Style="{StaticResource Tarjeta}" Padding="22,20" StrokeShape="RoundRectangle 22"
+                VerticalOptions="Center" HorizontalOptions="Fill" MaximumWidthRequest="440">
+            <ScrollView>
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="21" />
+                    <Label Text="{Binding Mensaje}" FontSize="15" TextColor="{StaticResource Texto2}" LineHeight="1.2" />
+                    <VerticalStackLayout Spacing="8" Margin="0,6,0,0" BindableLayout.ItemsSource="{Binding Botones}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="avisos:BotonAvisoItem">
+                                <Grid>
+                                    <Button Text="{Binding Texto}" Style="{StaticResource BotonPrincipal}" Command="{Binding Comando}"
+                                            IsVisible="{Binding EsPrincipal}" />
+                                    <Button Text="{Binding Texto}" Style="{StaticResource BotonSecundario}" Command="{Binding Comando}"
+                                            IsVisible="{Binding EsSecundario}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
+    </Grid>
+</ContentPage>

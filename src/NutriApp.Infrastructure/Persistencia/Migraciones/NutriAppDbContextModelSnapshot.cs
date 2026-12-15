@@ -415,6 +415,99 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.ToTable("AlimentosTiposComida", (string)null);
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.Aviso", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("BotonesJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<DateTime?>("Desde")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<int>("DiasMinimosUso")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("Hasta")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("UnaSolaVez")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Avisos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Avisos_DiasMinimosUso", "\"DiasMinimosUso\" BETWEEN 0 AND 365");
+
+                            t.HasCheckConstraint("CK_Avisos_Fechas", "\"Desde\" IS NULL OR \"Hasta\" IS NULL OR \"Desde\" < \"Hasta\"");
+                        });
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.AvisoRespuesta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("AvisoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Boton")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("RespondidoEn")
+                        .HasColumnType("timestamptz");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("AvisoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("AvisosRespuestas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AvisosRespuestas_Boton", "\"Boton\" IS NULL OR \"Boton\" BETWEEN 0 AND 2");
+                        });
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.CalibracionEnergia", b =>
                 {
                     b.Property<int>("Id")
@@ -1498,6 +1591,23 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("TipoComida");
                 });
 
+            modelBuilder.Entity("NutriApp.Domain.Entidades.AvisoRespuesta", b =>
+                {
+                    b.HasOne("NutriApp.Domain.Entidades.Aviso", "Aviso")
+                        .WithMany("Respuestas")
+                        .HasForeignKey("AvisoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Aviso");
+                });
+
             modelBuilder.Entity("NutriApp.Domain.Entidades.CalibracionEnergia", b =>
                 {
                     b.HasOne("NutriApp.Domain.Entidades.PerfilUsuario", "Perfil")
@@ -1765,6 +1875,11 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                     b.Navigation("Recomendacion");
 
                     b.Navigation("TipoComida");
+                });
+
+            modelBuilder.Entity("NutriApp.Domain.Entidades.Aviso", b =>
+                {
+                    b.Navigation("Respuestas");
                 });
 
             modelBuilder.Entity("NutriApp.Domain.Entidades.RegistroAgua", b =>

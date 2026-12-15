@@ -48,11 +48,16 @@ public static class MauiProgram
         // ACT-20: la guía de la primera vez es una sola para toda la app (la ven todas las pestañas)
         servicios.AddSingleton<GuiaViewModel>(sp => new GuiaViewModel(sp.GetRequiredService<IAlmacenSeguro>(),
             sp.GetRequiredService<SesionUsuario>(), sp.GetRequiredService<INavegacion>()));
-        servicios.AddSingleton<GuiaEnPantalla>();   // la capa que oscurece la pantalla e ilumina cada paso
+        servicios.AddSingleton<GuiaEnPantalla>();
+        // ACT-23: avisos del equipo (ventana encima de todo)
+        servicios.AddSingleton<NutriApp.Mobile.Core.Avisos.IAbrirEnlace, AbrirEnlaceMaui>();
+        servicios.AddSingleton<NutriApp.Mobile.Core.Avisos.CentroAvisos>(sp => new NutriApp.Mobile.Core.Avisos.CentroAvisos(
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<GuiaViewModel>()));
+        servicios.AddSingleton<PresentadorAvisos>();   // la capa que oscurece la pantalla e ilumina cada paso
         servicios.AddTransient<AyudaViewModel>();
         servicios.AddTransient<MenuDiaViewModel>(sp => new MenuDiaViewModel(
             sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<INavegacion>(), null,
-            sp.GetRequiredService<GuiaViewModel>()));
+            sp.GetRequiredService<GuiaViewModel>(), sp.GetRequiredService<NutriApp.Mobile.Core.Avisos.CentroAvisos>()));
         servicios.AddTransient<ComidaMenuViewModel>();
         // ACT-18: agua verificada con foto (ML Kit en Android; en otras plataformas se avisa que no está disponible)
         servicios.AddSingleton<ICamaraAgua, CamaraAgua>();

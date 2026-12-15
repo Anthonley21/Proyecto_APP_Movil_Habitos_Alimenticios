@@ -47,6 +47,9 @@ if (app.Environment.IsProduction())
 }
 
 app.UseCabecerasSeguridad();
+// ACT-23: la página de administración de avisos (wwwroot/admin/avisos.html). Es pública, pero sin la clave de
+// administración no puede leer ni cambiar nada: cada llamada a /api/admin/avisos la pide.
+app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -62,6 +65,8 @@ app.MapGet("/api/salud/bd", async (NutriAppDbContext db) => Results.Ok(new
     porciones = await db.Porciones.CountAsync(),
     alergenosAsignados = await db.AlimentosAlergenos.CountAsync(),
 })).AllowAnonymous();
+
+app.MapGet("/admin", () => Results.Redirect("/admin/avisos.html")).AllowAnonymous();   // ACT-23
 
 app.Run();
 return 0;

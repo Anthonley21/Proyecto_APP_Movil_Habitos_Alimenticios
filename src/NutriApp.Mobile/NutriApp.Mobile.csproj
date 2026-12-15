@@ -37,8 +37,8 @@
 		     al terminar el proyecto, 1.0.0. Se muestra en Perfil y en Ayuda.
 		     ApplicationVersion es el número de compilación: no se muestra y SIEMPRE sube en 1 con cada APK (Android no
 		     instala encima uno con un número menor). ACT-19 fue el 4. -->
-		<ApplicationDisplayVersion>0.22.0</ApplicationDisplayVersion>
-		<ApplicationVersion>6</ApplicationVersion>
+		<ApplicationDisplayVersion>0.23.0</ApplicationDisplayVersion>
+		<ApplicationVersion>7</ApplicationVersion>
 
 		<!-- ACT-19: el cliente HTTP usa System.Text.Json por reflexión. En Release el recorte (trimming) la apaga por
 		     defecto y la app fallaría al leer cualquier respuesta de la API; se deja encendida. -->

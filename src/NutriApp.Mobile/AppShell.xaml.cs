@@ -11,7 +11,8 @@ public partial class AppShell : Shell
     private readonly ClienteNutriApp _api;
     private bool _revisado;
 
-    public AppShell(SesionUsuario sesion, ClienteNutriApp api)
+    // ACT-23: PresentadorAvisos se pide aquí para que exista desde el inicio (escucha cuándo hay un aviso)
+    public AppShell(SesionUsuario sesion, ClienteNutriApp api, Servicios.PresentadorAvisos avisos)
     {
         _sesion = sesion;
         _api = api;

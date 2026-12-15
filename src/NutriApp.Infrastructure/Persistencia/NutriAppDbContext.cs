@@ -47,6 +47,10 @@ public class NutriAppDbContext(DbContextOptions<NutriAppDbContext> options) : Id
     // ACT-12 - 08.1 · Calibración del gasto con el peso real
     public DbSet<CalibracionEnergia> CalibracionesEnergia => Set<CalibracionEnergia>();
 
+    // ACT-23 · Avisos y comunicados (ventana en la app)
+    public DbSet<Aviso> Avisos => Set<Aviso>();
+    public DbSet<AvisoRespuesta> AvisosRespuestas => Set<AvisoRespuesta>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);   // tablas de Identity

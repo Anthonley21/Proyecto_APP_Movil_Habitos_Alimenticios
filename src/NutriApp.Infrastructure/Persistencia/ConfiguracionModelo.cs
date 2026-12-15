@@ -517,5 +517,42 @@ internal static class ConfiguracionModelo
             e.HasIndex(x => new { x.PerfilId, x.Fecha }).IsUnique();   // una evaluación por día
             e.HasOne(x => x.Perfil).WithMany().HasForeignKey(x => x.PerfilId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        // ---------- ACT-23 · Avisos y comunicados ----------
+
+        mb.Entity<Aviso>(e =>
+        {
+            e.ToTable("Avisos", t =>
+            {
+                t.HasCheckConstraint("CK_Avisos_DiasMinimosUso", @"""DiasMinimosUso"" BETWEEN 0 AND 365");
+                t.HasCheckConstraint("CK_Avisos_Fechas", @"""Desde"" IS NULL OR ""Hasta"" IS NULL OR ""Desde"" < ""Hasta""");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Titulo).HasMaxLength(80);
+            e.Property(x => x.Mensaje).HasMaxLength(1000);
+            e.Property(x => x.BotonesJson).HasMaxLength(2000);
+            e.Property(x => x.Desde).HasColumnType("timestamptz");
+            e.Property(x => x.Hasta).HasColumnType("timestamptz");
+            e.Property(x => x.CreadoEn).HasColumnType("timestamptz");
+            e.Property(x => x.ActualizadoEn).HasColumnType("timestamptz");
+        });
+
+        mb.Entity<AvisoRespuesta>(e =>
+        {
+            e.ToTable("AvisosRespuestas", t =>
+            {
+                t.HasCheckConstraint("CK_AvisosRespuestas_Boton", @"""Boton"" IS NULL OR ""Boton"" BETWEEN 0 AND 2");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Accion).HasMaxLength(10);
+            e.Property(x => x.RespondidoEn).HasColumnType("timestamptz");
+            e.HasIndex(x => new { x.AvisoId, x.UsuarioId }).IsUnique();   // una respuesta por persona y aviso
+            e.HasOne(x => x.Aviso).WithMany(a => a.Respuestas).HasForeignKey(x => x.AvisoId).OnDelete(DeleteBehavior.Cascade);
+            // Si la persona elimina su cuenta, sus respuestas se borran con ella (LOPDP)
+            e.HasOne<Microsoft.AspNetCore.Identity.IdentityUser>().WithMany().HasForeignKey(x => x.UsuarioId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }

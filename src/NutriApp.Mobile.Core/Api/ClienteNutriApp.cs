@@ -53,6 +53,20 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
         return r;
     }
 
+    // ---------------------------------------------------------------- Avisos (ACT-23)
+
+    /// <summary>Los avisos pendientes para esta persona (activos, en fecha y que todavía no respondió).</summary>
+    public Task<ResultadoApi<List<AvisoRespuesta>>> ObtenerAvisosAsync(CancellationToken ct = default) =>
+        EnviarAsync<List<AvisoRespuesta>>(HttpMethod.Get, "api/avisos", null, true, ct);
+
+    /// <summary>Guarda qué botón tocó (0, 1 o 2): el aviso ya no vuelve a salir.</summary>
+    public Task<ResultadoApi<bool>> ResponderAvisoAsync(int id, int boton, CancellationToken ct = default) =>
+        EnviarAsync<bool>(HttpMethod.Post, $"api/avisos/{id}/respuesta", new { boton }, true, ct, sinCuerpo: true);
+
+    /// <summary>Avisos de una sola vez: se mostró, ya no vuelve a salir aunque no toque nada.</summary>
+    public Task<ResultadoApi<bool>> MarcarAvisoVistoAsync(int id, CancellationToken ct = default) =>
+        EnviarAsync<bool>(HttpMethod.Post, $"api/avisos/{id}/visto", null, true, ct, sinCuerpo: true);
+
     // ---------------------------------------------------------------- Perfil (con token)
 
     /// <summary>ACT-19.1 · Borra la cuenta y todos sus datos (pide la contraseña). 204 = borrada.</summary>

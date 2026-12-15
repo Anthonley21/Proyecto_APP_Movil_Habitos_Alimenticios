@@ -39,6 +39,7 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     private readonly INavegacion _navegacion;
     private readonly Func<DateOnly> _hoy;
     private readonly GuiaViewModel? _guia;
+    private readonly Avisos.CentroAvisos? _avisos;
     private bool _yaEnvioAlFormulario;
     private bool _conservarConfirmacion;
     private string _confirmacion = "";
@@ -47,12 +48,14 @@ public sealed class MenuDiaViewModel : VistaModeloBase
     private string _fecha = "", _consumido = "", _meta = "", _restricciones = "", _avisoGeneral = "", _restante = "";
     private double _progreso;
 
-    public MenuDiaViewModel(ClienteNutriApp api, INavegacion navegacion, Func<DateOnly>? hoy = null, GuiaViewModel? guia = null)
+    public MenuDiaViewModel(ClienteNutriApp api, INavegacion navegacion, Func<DateOnly>? hoy = null, GuiaViewModel? guia = null,
+        Avisos.CentroAvisos? avisos = null)
     {
         _api = api;
         _navegacion = navegacion;
         _hoy = hoy ?? (() => DateOnly.FromDateTime(DateTime.Now));
         _guia = guia;
+        _avisos = avisos;
         AbrirComidaComando = new ComandoAsync(p => AbrirAsync(p as TarjetaComida), alFallar: MostrarFalla);
         CompletarPerfilComando = new ComandoAsync(() => _navegacion.IrAAsync(Rutas.Perfil), alFallar: MostrarFalla);
         ReintentarComando = new ComandoAsync(CargarAsync, alFallar: MostrarFalla);
@@ -136,6 +139,8 @@ public sealed class MenuDiaViewModel : VistaModeloBase
             HayMenu = true;
             if (_guia is not null)
                 await _guia.IniciarSiCorrespondeAsync();   // ACT-20: la primera vez, la guía
+            if (_avisos is not null)
+                await _avisos.RevisarAsync();              // ACT-23: avisos del equipo (nunca encima de la guía)
         }
         finally
         {
