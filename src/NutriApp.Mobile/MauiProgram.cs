@@ -51,8 +51,13 @@ public static class MauiProgram
         servicios.AddSingleton<GuiaEnPantalla>();
         // ACT-23: avisos del equipo (ventana encima de todo)
         servicios.AddSingleton<NutriApp.Mobile.Core.Avisos.IAbrirEnlace, AbrirEnlaceMaui>();
+        // ACT-23.1: mantenimiento / fin del servicio (pantalla que no se cierra, incluso antes de iniciar sesión)
+        servicios.AddSingleton<NutriApp.Mobile.Core.Avisos.EstadoServicio>(sp => new NutriApp.Mobile.Core.Avisos.EstadoServicio(
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<IAlmacenSeguro>()));   // se guarda: sale aun sin internet
+        servicios.AddSingleton<PresentadorBloqueo>();
         servicios.AddSingleton<NutriApp.Mobile.Core.Avisos.CentroAvisos>(sp => new NutriApp.Mobile.Core.Avisos.CentroAvisos(
-            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<GuiaViewModel>()));
+            sp.GetRequiredService<ClienteNutriApp>(), sp.GetRequiredService<GuiaViewModel>(),
+            sp.GetRequiredService<NutriApp.Mobile.Core.Avisos.EstadoServicio>()));
         servicios.AddSingleton<PresentadorAvisos>();   // la capa que oscurece la pantalla e ilumina cada paso
         servicios.AddTransient<AyudaViewModel>();
         servicios.AddTransient<MenuDiaViewModel>(sp => new MenuDiaViewModel(

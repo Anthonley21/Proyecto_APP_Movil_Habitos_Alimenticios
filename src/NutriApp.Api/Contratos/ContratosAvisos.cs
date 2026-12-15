@@ -19,9 +19,22 @@ public sealed record RespuestaAvisoSolicitud
     [Range(0, 2)] public int Boton { get; init; }
 }
 
+/// <summary>
+/// ACT-23.1 · Un aviso que bloquea la app (mantenimiento o fin del servicio). Lo pide la app al abrirse, sin sesión.
+/// Solo puede tener botones que abren un enlace: no hay forma de cerrarlo.
+/// </summary>
+/// <param name="Tipo">"mantenimiento" o "fin"</param>
+/// <param name="Hasta">Hasta cuándo dura (null = sin fin). La app guarda el aviso para mostrarlo aunque no tenga
+/// internet, y lo deja de mostrar sola al pasar esta fecha.</param>
+public sealed record AvisoBloqueo(int Id, string Tipo, string Titulo, string Mensaje, IReadOnlyList<BotonAvisoDatos> Botones,
+    DateTimeOffset? Hasta);
+
 /// <summary>ACT-23 · Crear o editar un aviso (página de administración).</summary>
 public sealed record AvisoSolicitud
 {
+    /// <summary>ACT-23.1 · "normal" (por defecto), "mantenimiento" o "fin"</summary>
+    public string? Tipo { get; init; }
+
     [Required(ErrorMessage = "Escribe un título."), MaxLength(80, ErrorMessage = "El título puede tener hasta 80 caracteres.")]
     public string Titulo { get; init; } = string.Empty;
 
@@ -36,6 +49,11 @@ public sealed record AvisoSolicitud
     [Range(0, 365, ErrorMessage = "Los días de uso van de 0 a 365.")]
     public int DiasMinimosUso { get; init; }
 
+    /// <summary>
+    /// ACT-23.1 · Solo a estas cuentas (hasta 20 correos). Vacío o null = a todos (o a los que cumplan los días de uso).
+    /// </summary>
+    public List<string>? Correos { get; init; }
+
     /// <summary>true: una sola vez a cada persona. false: cada vez que abre la app, hasta que toque un botón.</summary>
     public bool UnaSolaVez { get; init; }
 
@@ -43,7 +61,10 @@ public sealed record AvisoSolicitud
 }
 
 /// <summary>ACT-23 · Un aviso en la lista de administración, con cuántas personas respondieron y qué botón tocaron.</summary>
+/// <param name="Correos">ACT-23.1 · Las cuentas a las que va (vacía = no se filtra por correo)</param>
+/// <param name="CorreosSinCuenta">ACT-23.1 · De esos correos, los que no tienen cuenta en NutriApp (no les llegará)</param>
 public sealed record AvisoAdministracion(
-    int Id, string Titulo, string Mensaje, IReadOnlyList<BotonAvisoDatos> Botones,
+    int Id, string Tipo, string Titulo, string Mensaje, IReadOnlyList<BotonAvisoDatos> Botones,
     DateTimeOffset? Desde, DateTimeOffset? Hasta, int DiasMinimosUso, bool UnaSolaVez, bool Activo, string Estado,
-    DateTimeOffset CreadoEn, int Vistos, int Respuestas, IReadOnlyList<int> RespuestasPorBoton);
+    DateTimeOffset CreadoEn, int Vistos, int Respuestas, IReadOnlyList<int> RespuestasPorBoton,
+    IReadOnlyList<string> Correos, IReadOnlyList<string> CorreosSinCuenta);

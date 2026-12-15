@@ -171,11 +171,109 @@ public class AvisosTests(FabricaApi api) : IClassFixture<FabricaApi>
     }
 
     [Fact]
-    public async Task Pide_de_1_a_3_botones()
+    public async Task Hasta_3_botones_y_sin_botones_solo_si_es_una_sola_vez()   // ACT-23.1: antes pedía al menos 1
     {
         var b = new { texto = "B", accion = "cerrar", valor = (string?)null, estilo = "principal" };
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoAviso("Sin botones", []))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoAviso("Cuatro", [b, b, b, b]))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoAviso("Sin botones, una vez", [], unaSolaVez: true))).StatusCode);
+    }
+
+    // ---------------------------------------------------------------- ACT-23.1 · avisos de bloqueo
+
+    private static object NuevoBloqueo(string tipo, object[]? botones = null, bool activo = true) => new
+    {
+        tipo,
+        titulo = tipo == "fin" ? "NutriApp terminó" : "Estamos en mantenimiento",
+        mensaje = "Volvemos pronto.",
+        botones = botones ?? [],
+        diasMinimosUso = 0, unaSolaVez = false, activo,
+    };
+
+    private async Task BorrarBloqueos()
+    {
+        var lista = await Admin().GetFromJsonAsync<List<JsonElement>>("/api/admin/avisos");
+        foreach (var a in lista!.Where(a => a.GetProperty("tipo").GetString() != "normal"))
+            await Admin().DeleteAsync($"/api/admin/avisos/{a.GetProperty("id").GetInt32()}");
+    }
+
+    [Fact]
+    public async Task El_aviso_de_mantenimiento_sale_sin_sesion_y_no_en_los_avisos_normales()
+    {
+        await BorrarBloqueos();
+        try
+        {
+            var id = await Crear(NuevoBloqueo("mantenimiento",
+                [new { texto = "Más información", accion = "enlace", valor = "https://espe.edu.ec", estilo = "principal" }]));
+
+            var estado = await api.CreateClient().GetFromJsonAsync<List<JsonElement>>("/api/estado");   // sin token
+            var aviso = Assert.Single(estado!);
+            Assert.Equal(id, aviso.GetProperty("id").GetInt32());
+            Assert.Equal("mantenimiento", aviso.GetProperty("tipo").GetString());
+            Assert.Equal("enlace", aviso.GetProperty("botones")[0].GetProperty("accion").GetString());
+
+            var (c, _, _) = await api.ClienteAutenticado();
+            Assert.False(Tiene(await Pendientes(c), id));
+        }
+        finally
+        {
+            await BorrarBloqueos();
+        }
+    }
+
+    [Fact]
+    public async Task Sin_avisos_de_bloqueo_el_estado_viene_vacio()
+    {
+        await BorrarBloqueos();
+        await Crear(NuevoBloqueo("fin", activo: false));   // apagado: no cuenta
+        try
+        {
+            Assert.Empty((await api.CreateClient().GetFromJsonAsync<List<JsonElement>>("/api/estado"))!);
+        }
+        finally
+        {
+            await BorrarBloqueos();
+        }
+    }
+
+    [Theory]
+    [InlineData("cerrar", null)]
+    [InlineData("pestana", "hoy")]
+    public async Task Un_aviso_de_bloqueo_no_se_puede_cerrar(string accion, string? valor)
+    {
+        var r = await Admin().PostAsJsonAsync("/api/admin/avisos",
+            NuevoBloqueo("fin", [new { texto = "Salir", accion, valor, estilo = "principal" }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rechaza_un_tipo_desconocido()
+    {
+        var r = await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoBloqueo("urgente"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Como_maximo_2_avisos_de_bloqueo_activos()
+    {
+        await BorrarBloqueos();
+        try
+        {
+            await Crear(NuevoBloqueo("mantenimiento"));
+            var segundo = await Crear(NuevoBloqueo("fin"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoBloqueo("fin"))).StatusCode);
+            // Apagado sí se puede guardar, y al apagar uno ya cabe otro
+            Assert.Equal(HttpStatusCode.Created, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoBloqueo("fin", activo: false))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Admin().PutAsJsonAsync($"/api/admin/avisos/{segundo}", NuevoBloqueo("fin", activo: false))).StatusCode);
+            Assert.Equal(HttpStatusCode.Created, (await Admin().PostAsJsonAsync("/api/admin/avisos", NuevoBloqueo("fin"))).StatusCode);
+        }
+        finally
+        {
+            await BorrarBloqueos();
+        }
     }
 
     [Fact]
@@ -202,6 +300,89 @@ public class AvisosTests(FabricaApi api) : IClassFixture<FabricaApi>
         var r = await c.PostAsJsonAsync($"/api/avisos/{id}/respuesta", new { boton = 2 });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    // ---------------------------------------------------------------- ACT-23.1 · correos específicos
+
+    private static object AvisoParaCorreos(string titulo, params string[] correos) => new
+    {
+        titulo,
+        mensaje = "Solo para probar",
+        botones = new[] { new { texto = "Ok", accion = "cerrar", valor = (string?)null, estilo = "principal" } },
+        diasMinimosUso = 0, unaSolaVez = false, activo = true,
+        correos,
+    };
+
+    [Fact]
+    public async Task Con_correos_especificos_solo_le_sale_a_esas_cuentas()
+    {
+        var (yo, _, miCorreo) = await api.ClienteAutenticado();
+        var (otro, _, _) = await api.ClienteAutenticado();
+        // En mayúsculas y con espacios: se compara sin importar eso
+        var id = await Crear(AvisoParaCorreos("Prueba para mí", "  " + miCorreo.ToUpperInvariant() + " "));
+
+        Assert.True(Tiene(await Pendientes(yo), id));
+        Assert.False(Tiene(await Pendientes(otro), id));
+    }
+
+    [Fact]
+    public async Task Sin_correos_el_aviso_es_para_todos()
+    {
+        var id = await Crear(AvisoParaCorreos("Para todos"));
+        var (c, _, _) = await api.ClienteAutenticado();
+
+        Assert.True(Tiene(await Pendientes(c), id));
+    }
+
+    [Fact]
+    public async Task La_administracion_muestra_los_correos_y_marca_los_que_no_tienen_cuenta()
+    {
+        var (_, _, miCorreo) = await api.ClienteAutenticado();
+        var id = await Crear(AvisoParaCorreos("Revisar", miCorreo, "nadie-registrado@ejemplo.com", miCorreo));
+
+        var lista = await Admin().GetFromJsonAsync<List<JsonElement>>("/api/admin/avisos");
+        var a = lista!.Single(x => x.GetProperty("id").GetInt32() == id);
+        var correos = a.GetProperty("correos").EnumerateArray().Select(x => x.GetString()).ToList();
+        Assert.Equal(new List<string?> { miCorreo.ToLowerInvariant(), "nadie-registrado@ejemplo.com" }, correos);   // sin repetidos
+        Assert.Equal(new List<string?> { "nadie-registrado@ejemplo.com" },
+            a.GetProperty("correosSinCuenta").EnumerateArray().Select(x => x.GetString()).ToList());
+
+        var participantes = await Admin().GetFromJsonAsync<List<string>>("/api/admin/avisos/participantes");
+        Assert.Contains(miCorreo.ToLowerInvariant(), participantes!);
+    }
+
+    [Theory]
+    [InlineData("no-es-correo")]
+    [InlineData("falta@dominio")]
+    [InlineData("dos@@arrobas.com")]
+    public async Task Rechaza_correos_invalidos(string correo)
+    {
+        var r = await Admin().PostAsJsonAsync("/api/admin/avisos", AvisoParaCorreos("Malo", correo));
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Acepta_hasta_20_correos()
+    {
+        var veinte = Enumerable.Range(1, 20).Select(i => $"persona{i}@ejemplo.com").ToArray();
+        var veintiuno = Enumerable.Range(1, 21).Select(i => $"persona{i}@ejemplo.com").ToArray();
+
+        Assert.Equal(HttpStatusCode.Created, (await Admin().PostAsJsonAsync("/api/admin/avisos", AvisoParaCorreos("20", veinte))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Admin().PostAsJsonAsync("/api/admin/avisos", AvisoParaCorreos("21", veintiuno))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Al_editar_se_puede_quitar_la_lista_de_correos()
+    {
+        var (c, _, _) = await api.ClienteAutenticado();
+        var id = await Crear(AvisoParaCorreos("Primero a mí", "solo-yo@ejemplo.com"));
+        Assert.False(Tiene(await Pendientes(c), id));
+
+        var r = await Admin().PutAsJsonAsync($"/api/admin/avisos/{id}", AvisoParaCorreos("Ahora a todos"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        Assert.True(Tiene(await Pendientes(c), id));
     }
 
     [Fact]

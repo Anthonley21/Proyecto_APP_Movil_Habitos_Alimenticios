@@ -17,7 +17,9 @@ public interface IAbrirEnlace
 /// vez ni de otro aviso, y cada aviso una sola vez por sesión (si la persona lo cierra con «atrás» sin tocar un botón,
 /// vuelve a salir la próxima vez que abra la app). La ventana la dibuja la app al escuchar <see cref="Mostrar"/>.
 /// </summary>
-public sealed class CentroAvisos(ClienteNutriApp api, GuiaViewModel? guia = null)
+/// <remarks>ACT-23.1 · Tampoco sale si la app está bloqueada (mantenimiento o fin del servicio). Los avisos sin botones
+/// se muestran igual (la ventana trae una × para cerrarlos; el servidor los obliga a ser «de una sola vez»).</remarks>
+public sealed class CentroAvisos(ClienteNutriApp api, GuiaViewModel? guia = null, EstadoServicio? estado = null)
 {
     private readonly HashSet<int> _mostradosEnSesion = [];
     private bool _abierto;
@@ -29,12 +31,12 @@ public sealed class CentroAvisos(ClienteNutriApp api, GuiaViewModel? guia = null
 
     public async Task RevisarAsync()
     {
-        if (_abierto || guia?.Activa == true || Mostrar is null)
+        if (_abierto || guia?.Activa == true || estado?.Bloqueado == true || Mostrar is null)
             return;
         var r = await api.ObtenerAvisosAsync();
-        if (!r.Exito || r.Datos is null || _abierto || guia?.Activa == true)
+        if (!r.Exito || r.Datos is null || _abierto || guia?.Activa == true || estado?.Bloqueado == true)
             return;
-        var aviso = r.Datos.FirstOrDefault(a => a.Botones.Count > 0 && !_mostradosEnSesion.Contains(a.Id));
+        var aviso = r.Datos.FirstOrDefault(a => !_mostradosEnSesion.Contains(a.Id));
         if (aviso is null)
             return;
         _mostradosEnSesion.Add(aviso.Id);

@@ -39,6 +39,11 @@ public partial class App : Application
         };
     }
 
-    protected override Window CreateWindow(IActivationState? activationState) =>
-        new(_servicios.GetRequiredService<AppShell>()) { Title = "NutriApp" };
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        var ventana = new Window(_servicios.GetRequiredService<AppShell>()) { Title = "NutriApp" };
+        // ACT-23.1: al volver a la app se revisa otra vez si hay mantenimiento o si ya terminó
+        ventana.Resumed += (_, _) => _servicios.GetRequiredService<Servicios.PresentadorBloqueo>().Revisar();
+        return ventana;
+    }
 }

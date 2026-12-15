@@ -4,9 +4,27 @@ namespace NutriApp.Domain.Entidades;
 /// ACT-23 · Un aviso o comunicado que el equipo publica desde la página de administración y que la app muestra en una
 /// ventana encima de todo (por ejemplo, el enlace a la encuesta de la evaluación al día 14). Tabla: "Avisos".
 /// </summary>
+public static class TiposAviso
+{
+    public const string Normal = "normal";
+    public const string Mantenimiento = "mantenimiento";
+    public const string Fin = "fin";
+
+    public static readonly IReadOnlySet<string> Todos = new HashSet<string> { Normal, Mantenimiento, Fin };
+
+    public static bool Bloquea(string tipo) => tipo is Mantenimiento or Fin;
+}
+
 public class Aviso
 {
     public int Id { get; set; }
+
+    /// <summary>
+    /// ACT-23.1 · "normal": la ventana de siempre (después de iniciar sesión, a quien corresponda). "mantenimiento" o
+    /// "fin" (el servicio terminó): bloquean la app desde que se abre, incluso antes de iniciar sesión, y no se pueden
+    /// cerrar. Como máximo 2 avisos de bloqueo activos a la vez.
+    /// </summary>
+    public string Tipo { get; set; } = TiposAviso.Normal;
 
     /// <summary>Título de la ventana</summary>
     public string Titulo { get; set; } = string.Empty;
@@ -25,6 +43,12 @@ public class Aviso
 
     /// <summary>Solo a quienes registraron algo (comida, agua o peso) en al menos estos días distintos. 0 = a todos.</summary>
     public int DiasMinimosUso { get; set; }
+
+    /// <summary>
+    /// ACT-23.1 · Solo a estas cuentas: correos en minúsculas, uno por línea (null = no se filtra por correo). Sirve,
+    /// por ejemplo, para mandarse primero el aviso a uno mismo y revisar cómo se ve antes de mandarlo a todos.
+    /// </summary>
+    public string? Correos { get; set; }
 
     /// <summary>
     /// true: se muestra una sola vez a cada persona (aunque no toque ningún botón). false: sale cada vez que abre la

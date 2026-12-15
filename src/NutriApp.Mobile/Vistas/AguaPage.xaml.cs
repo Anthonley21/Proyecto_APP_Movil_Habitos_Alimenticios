@@ -17,44 +17,93 @@ public partial class AguaPage : PaginaBase
 
     private int _vasosAntes = -1;
 
+    // ACT-23.1: los vasos y el anillo se dibujan a mano (DibujoAgua.cs)
+    private readonly VasosDibujo _vasos = new();
+    private readonly AnilloAguaDibujo _anillo = new();
+
     public AguaPage() : base(CrearVm())
     {
         InitializeComponent();
         TarjetaRecordatorios.BindingContext = _recordatorios;   // ACT-19
-        ((RegistrarViewModel)BindingContext).PropertyChanged += AlCambiarVasos;   // ACT-22
+        DibujoVasos.Drawable = _vasos;
+        Anillo.Drawable = _anillo;
+        DibujoVasos.SizeChanged += (_, _) => AjustarAltoVasos();
+        var vm = (RegistrarViewModel)BindingContext;
+        vm.PropertyChanged += AlCambiarVasos;   // ACT-22
+        Poner(vm);
+    }
+
+    private static float ProgresoDe(RegistrarViewModel vm) =>
+        vm.VasosMeta <= 0 ? 0f : Math.Min(1f, vm.VasosLlenos / (float)vm.VasosMeta);
+
+    /// <summary>Dibuja los vasos y el anillo tal como están, sin animación.</summary>
+    private void Poner(RegistrarViewModel vm)
+    {
+        _vasos.Poner(vm.VasosLlenos, vm.VasosMeta, vm.Vasos.Count);
+        _anillo.Progreso = ProgresoDe(vm);
+        AjustarAltoVasos();
+        DibujoVasos.Invalidate();
+        Anillo.Invalidate();
+    }
+
+    private void AjustarAltoVasos()
+    {
+        if (DibujoVasos.Width <= 0)
+            return;
+        var alto = _vasos.AltoPara(DibujoVasos.Width);
+        if (Math.Abs(DibujoVasos.HeightRequest - alto) > 0.5)
+            DibujoVasos.HeightRequest = alto;
+        DibujoVasos.Invalidate();
     }
 
     /// <summary>
-    /// ACT-22 · Cuando se suma un vaso, el agua del vaso nuevo sube desde abajo (solo si la persona ya estaba viendo la
-    /// pestaña: al abrirla, los vasos ya tomados aparecen llenos sin animación).
+    /// ACT-22 · Cuando se suma un vaso, el agua del vaso nuevo sube desde abajo y el anillo avanza (solo si la persona ya
+    /// estaba viendo la pestaña: al abrirla, los vasos ya tomados aparecen llenos sin animación).
+    /// ACT-23.1 · Ahora se anima el nivel del vaso en el dibujo (antes se movía un Path).
     /// </summary>
     private void AlCambiarVasos(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(RegistrarViewModel.VasosLlenos) || sender is not RegistrarViewModel vm)
+        if (sender is not RegistrarViewModel vm)
             return;
+        if (e.PropertyName == nameof(RegistrarViewModel.VasosMeta))
+        {
+            Dispatcher.Dispatch(() => Poner(vm));
+            return;
+        }
+        if (e.PropertyName != nameof(RegistrarViewModel.VasosLlenos))
+            return;
+
         var antes = _vasosAntes;
         _vasosAntes = vm.VasosLlenos;
-        if (antes < 0 || vm.VasosLlenos <= antes)
-            return;
-        var indice = vm.VasosLlenos - 1;
-        Dispatcher.Dispatch(async () =>
+        var llenos = vm.VasosLlenos;
+        Dispatcher.Dispatch(() =>
         {
             try
             {
-                await Task.Delay(50);   // que la fila de vasos termine de dibujarse
-                if (indice >= FilaVasos.Children.Count || FilaVasos.Children[indice] is not Grid vaso)
+                if (antes < 0 || llenos <= antes)
+                {
+                    Poner(vm);
                     return;
-                var agua = vaso.Children.OfType<Grid>().FirstOrDefault()?.Children.OfType<Microsoft.Maui.Controls.Shapes.Path>().FirstOrDefault();
-                if (agua is null)
-                    return;
-                agua.TranslationY = 30;
-                await agua.TranslateTo(0, 0, 700, Easing.CubicOut);
-                await vaso.ScaleTo(1.12, 120);
-                await vaso.ScaleTo(1, 120);
+                }
+                // Parte de cómo estaba y llena los vasos nuevos
+                _vasos.Poner(antes, vm.VasosMeta, vm.Vasos.Count);
+                AjustarAltoVasos();
+                var progresoAntes = vm.VasosMeta <= 0 ? 0f : Math.Min(1f, antes / (float)vm.VasosMeta);
+                var progresoDespues = ProgresoDe(vm);
+                this.AbortAnimation("vasoAgua");
+                new Animation(v =>
+                {
+                    for (var i = antes; i < llenos; i++)
+                        _vasos.Nivel(i, (float)v);
+                    _anillo.Progreso = progresoAntes + (progresoDespues - progresoAntes) * (float)v;
+                    DibujoVasos.Invalidate();
+                    Anillo.Invalidate();
+                }, 0, 1).Commit(this, "vasoAgua", 16, 900, Easing.CubicOut);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"No se pudo animar el vaso: {ex.Message}");
+                Poner(vm);
             }
         });
     }

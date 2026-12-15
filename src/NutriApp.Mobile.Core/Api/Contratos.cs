@@ -17,6 +17,11 @@ public sealed record BotonAviso(string Texto, string Accion, string? Valor, stri
 /// <summary>ACT-23 · Un aviso que manda el servidor para mostrar en una ventana.</summary>
 public sealed record AvisoRespuesta(int Id, string Titulo, string Mensaje, IReadOnlyList<BotonAviso> Botones, bool UnaSolaVez);
 
+/// <summary>ACT-23.1 · Aviso que bloquea la app (GET api/estado, sin sesión). Tipo: "mantenimiento" o "fin".</summary>
+/// <remarks>Hasta: cuándo termina (null = sin fin); la app lo guarda y lo sigue mostrando sin internet hasta esa fecha.</remarks>
+public sealed record AvisoBloqueoRespuesta(int Id, string Tipo, string Titulo, string Mensaje, IReadOnlyList<BotonAviso> Botones,
+    DateTimeOffset? Hasta = null);
+
 public sealed record CondicionSolicitud(int CondicionId, string? IndicacionMedica);
 
 public sealed record PerfilSolicitud(

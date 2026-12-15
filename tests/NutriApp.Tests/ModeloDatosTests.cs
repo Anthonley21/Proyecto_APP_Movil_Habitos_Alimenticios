@@ -49,13 +49,13 @@ public class ModeloDatosTests
     }
 
     [Fact]
-    public void Tiene_las_55_restricciones_CHECK_del_modelo()   // ACT-09.1: + Edad; ACT-07.2: + 13 del agua; ACT-09.2: + 2; ACT-07.3: + 9 (listas cerradas y orden); ACT-12 - 08.1: + 8; ACT-16: + 2 (foto del alimento); ACT-23: + 3 (avisos)
+    public void Tiene_las_56_restricciones_CHECK_del_modelo()   // ACT-09.1: + Edad; ACT-07.2: + 13 del agua; ACT-09.2: + 2; ACT-07.3: + 9 (listas cerradas y orden); ACT-12 - 08.1: + 8; ACT-16: + 2 (foto del alimento); ACT-23: + 3 (avisos); ACT-23.1: + 1 (tipo de aviso)
     {
         using var db = CrearContexto();
         // Las restricciones CHECK solo se guardan en el modelo de diseño (el de las migraciones)
         var modelo = db.GetService<IDesignTimeModel>().Model;
         var checks = modelo.GetEntityTypes().SelectMany(e => e.GetCheckConstraints()).Count();
-        Assert.Equal(55, checks);
+        Assert.Equal(56, checks);
     }
 
     [Fact]

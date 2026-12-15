@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!-- ACT-23.1 · Pantalla de bloqueo: mantenimiento o fin del servicio. Sale encima de todo, incluso antes de iniciar
+     sesión, y NO se puede cerrar (ni con «atrás»). Solo desaparece cuando el servidor deja de mandar el aviso
+     (PresentadorBloqueo). Los botones solo abren enlaces. En mantenimiento se revisa sola cada minuto y hay un
+     «Volver a comprobar». -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:avisos="clr-namespace:NutriApp.Mobile.Core.Avisos;assembly=NutriApp.Mobile.Core"
+             x:Class="NutriApp.Mobile.Vistas.BloqueoPage"
+             x:DataType="avisos:BloqueoViewModel"
+             BackgroundColor="{StaticResource Fondo}"
+             Shell.PresentationMode="ModalNotAnimated"
+             Shell.NavBarIsVisible="False">
+
+    <Grid SafeAreaEdges="Container">
+        <ScrollView VerticalOptions="Center">
+            <VerticalStackLayout x:Name="Contenido" Padding="28,32" Spacing="14" MaximumWidthRequest="440">
+                <Border WidthRequest="104" HeightRequest="104" StrokeThickness="0" StrokeShape="RoundRectangle 52"
+                        BackgroundColor="{StaticResource VerdeClaro}" HorizontalOptions="Center" Margin="0,0,0,8"
+                        AutomationProperties.IsInAccessibleTree="False">
+                    <Label Text="{Binding Icono}" FontSize="46" HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+
+                <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="24" HorizontalTextAlignment="Center" />
+                <Label Text="{Binding Mensaje}" FontSize="16" TextColor="{StaticResource Texto2}" LineHeight="1.3"
+                       HorizontalTextAlignment="Center" />
+
+                <VerticalStackLayout Spacing="8" Margin="0,10,0,0" BindableLayout.ItemsSource="{Binding Botones}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="avisos:BotonAvisoItem">
+                            <Grid>
+                                <Button Text="{Binding Texto}" Style="{StaticResource BotonPrincipal}" Command="{Binding Comando}"
+                                        IsVisible="{Binding EsPrincipal}" />
+                                <Button Text="{Binding Texto}" Style="{StaticResource BotonSecundario}" Command="{Binding Comando}"
+                                        IsVisible="{Binding EsSecundario}" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <Button Text="Volver a comprobar" Style="{StaticResource BotonTexto}" Command="{Binding ComprobarComando}"
+                        IsVisible="{Binding EsMantenimiento}" />
+                <ActivityIndicator IsRunning="{Binding Comprobando}" IsVisible="{Binding Comprobando}"
+                                   HeightRequest="22" WidthRequest="22" HorizontalOptions="Center" />
+                <Label Text="{Binding Resultado}" IsVisible="{Binding HayResultado}" FontSize="13"
+                       TextColor="{StaticResource Texto3}" HorizontalTextAlignment="Center" />
+
+                <Label Text="NutriApp" FontSize="13" FontFamily="OpenSansSemibold" TextColor="{StaticResource Texto3}"
+                       HorizontalTextAlignment="Center" Margin="0,18,0,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -9,13 +9,16 @@ public partial class AppShell : Shell
 {
     private readonly SesionUsuario _sesion;
     private readonly ClienteNutriApp _api;
+    private readonly Servicios.PresentadorBloqueo _bloqueo;
     private bool _revisado;
 
     // ACT-23: PresentadorAvisos se pide aquí para que exista desde el inicio (escucha cuándo hay un aviso)
-    public AppShell(SesionUsuario sesion, ClienteNutriApp api, Servicios.PresentadorAvisos avisos)
+    // ACT-23.1: PresentadorBloqueo, para la pantalla de mantenimiento / fin del servicio
+    public AppShell(SesionUsuario sesion, ClienteNutriApp api, Servicios.PresentadorAvisos avisos, Servicios.PresentadorBloqueo bloqueo)
     {
         _sesion = sesion;
         _api = api;
+        _bloqueo = bloqueo;
         InitializeComponent();
         Routing.RegisterRoute(Rutas.Registro, typeof(RegistroPage));
         Routing.RegisterRoute(Rutas.Login, typeof(LoginPage));
@@ -31,6 +34,9 @@ public partial class AppShell : Shell
         if (_revisado)
             return;
         _revisado = true;
+        // ACT-23.1: ¿mantenimiento o fin del servicio? Se pregunta en paralelo (sin hacer esperar el arranque: el
+        // servidor gratuito puede tardar en despertar). Si hay un bloqueo, la pantalla sale encima de lo que haya.
+        _bloqueo.Revisar();
         try
         {
             await _sesion.CargarAsync();
