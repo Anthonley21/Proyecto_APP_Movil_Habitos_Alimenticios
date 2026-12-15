@@ -67,6 +67,10 @@ public sealed class ClienteNutriApp(HttpClient http, SesionUsuario sesion)
     public Task<ResultadoApi<bool>> MarcarAvisoVistoAsync(int id, CancellationToken ct = default) =>
         EnviarAsync<bool>(HttpMethod.Post, $"api/avisos/{id}/visto", null, true, ct, sinCuerpo: true);
 
+    /// <summary>ACT-23.1 · Avisos de mantenimiento o fin del servicio vigentes (sin sesión). Vacío = todo normal.</summary>
+    public Task<ResultadoApi<List<AvisoBloqueoRespuesta>>> ObtenerBloqueosAsync(CancellationToken ct = default) =>
+        EnviarAsync<List<AvisoBloqueoRespuesta>>(HttpMethod.Get, "api/estado", null, false, ct);
+
     // ---------------------------------------------------------------- Perfil (con token)
 
     /// <summary>ACT-19.1 · Borra la cuenta y todos sus datos (pide la contraseña). 204 = borrada.</summary>

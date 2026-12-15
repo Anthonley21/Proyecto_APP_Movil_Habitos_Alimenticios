@@ -526,12 +526,15 @@ internal static class ConfiguracionModelo
             {
                 t.HasCheckConstraint("CK_Avisos_DiasMinimosUso", @"""DiasMinimosUso"" BETWEEN 0 AND 365");
                 t.HasCheckConstraint("CK_Avisos_Fechas", @"""Desde"" IS NULL OR ""Hasta"" IS NULL OR ""Desde"" < ""Hasta""");
+                t.HasCheckConstraint("CK_Avisos_Tipo", @"""Tipo"" IN ('normal', 'mantenimiento', 'fin')");   // ACT-23.1
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).UseIdentityByDefaultColumn();
+            e.Property(x => x.Tipo).HasMaxLength(15).HasDefaultValue(TiposAviso.Normal);   // ACT-23.1
             e.Property(x => x.Titulo).HasMaxLength(80);
             e.Property(x => x.Mensaje).HasMaxLength(1000);
             e.Property(x => x.BotonesJson).HasMaxLength(2000);
+            e.Property(x => x.Correos).HasMaxLength(2600);   // ACT-23.1: hasta 20 correos de hasta 128 caracteres
             e.Property(x => x.Desde).HasColumnType("timestamptz");
             e.Property(x => x.Hasta).HasColumnType("timestamptz");
             e.Property(x => x.CreadoEn).HasColumnType("timestamptz");

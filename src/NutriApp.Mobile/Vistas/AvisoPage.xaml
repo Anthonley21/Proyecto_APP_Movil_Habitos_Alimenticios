@@ -1,36 +1,47 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!-- ACT-23 · Ventana de un aviso del equipo, encima de todo: fondo oscuro y una tarjeta con el título, el mensaje y de 1 a
-     3 botones (los arma el servidor). Se abre como página modal transparente (PresentadorAvisos). -->
+     3 botones (los arma el servidor). Se abre como página modal transparente (PresentadorAvisos).
+     ACT-23.1 · La tarjeta ya no ocupa toda la pantalla: mide lo que mide su contenido (un aviso corto es una tarjeta
+     pequeña). Solo el mensaje se desplaza, y únicamente si es muy largo (máximo ~la mitad de la pantalla). Con 2 botones
+     van lado a lado; con 1 o 3, uno debajo de otro (AvisoPage.xaml.cs). -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:avisos="clr-namespace:NutriApp.Mobile.Core.Avisos;assembly=NutriApp.Mobile.Core"
              x:Class="NutriApp.Mobile.Vistas.AvisoPage"
              x:DataType="avisos:AvisoViewModel"
-             BackgroundColor="#A6000000"
+             BackgroundColor="#80000000"
              Shell.PresentationMode="ModalNotAnimated"
              Shell.NavBarIsVisible="False">
 
-    <Grid Padding="20">
-        <Border x:Name="Tarjeta" Style="{StaticResource Tarjeta}" Padding="22,20" StrokeShape="RoundRectangle 22"
-                VerticalOptions="Center" HorizontalOptions="Fill" MaximumWidthRequest="440">
-            <ScrollView>
-                <VerticalStackLayout Spacing="12">
-                    <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="21" />
-                    <Label Text="{Binding Mensaje}" FontSize="15" TextColor="{StaticResource Texto2}" LineHeight="1.2" />
-                    <VerticalStackLayout Spacing="8" Margin="0,6,0,0" BindableLayout.ItemsSource="{Binding Botones}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="avisos:BotonAvisoItem">
-                                <Grid>
-                                    <Button Text="{Binding Texto}" Style="{StaticResource BotonPrincipal}" Command="{Binding Comando}"
-                                            IsVisible="{Binding EsPrincipal}" />
-                                    <Button Text="{Binding Texto}" Style="{StaticResource BotonSecundario}" Command="{Binding Comando}"
-                                            IsVisible="{Binding EsSecundario}" />
-                                </Grid>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-                </VerticalStackLayout>
-            </ScrollView>
+    <Grid x:Name="Fondo" Padding="28,24">
+        <Border x:Name="Tarjeta" Style="{StaticResource Tarjeta}" Padding="22,20,22,18" StrokeShape="RoundRectangle 22"
+                VerticalOptions="Center" HorizontalOptions="Fill" MaximumWidthRequest="380">
+            <VerticalStackLayout Spacing="10">
+                <!-- Encabezado pequeño: de quién viene. ACT-23.1: si el aviso no tiene botones, a la derecha va una × -->
+                <Grid ColumnDefinitions="*,Auto">
+                <HorizontalStackLayout Spacing="8">
+                    <Border BackgroundColor="{StaticResource VerdeClaro}" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                            WidthRequest="30" HeightRequest="30" VerticalOptions="Center">
+                        <Label Text="📣" FontSize="15" HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <Label Text="Aviso de NutriApp" FontSize="12" FontFamily="OpenSansSemibold"
+                           TextColor="{StaticResource PrimarioOscuro}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+                <Button x:Name="BotonCerrar" Grid.Column="1" Text="✕" IsVisible="False" Style="{StaticResource BotonTexto}"
+                        FontSize="18" WidthRequest="44" HeightRequest="44" Padding="0" Margin="0,-8,-10,-8"
+                        TextColor="{StaticResource Texto3}" SemanticProperties.Description="Cerrar aviso" />
+                </Grid>
+
+                <Label Text="{Binding Titulo}" Style="{StaticResource Titulo}" FontSize="20" Margin="0,2,0,0" />
+
+                <!-- Solo el mensaje se desplaza (y solo si no cabe): AvisoPage.xaml.cs le pone el alto máximo -->
+                <ScrollView x:Name="ZonaMensaje" VerticalOptions="Start">
+                    <Label Text="{Binding Mensaje}" FontSize="15" TextColor="{StaticResource Texto2}" LineHeight="1.25" />
+                </ScrollView>
+
+                <!-- Los botones los arma AvisoPage.xaml.cs (2 → lado a lado; 1 o 3 → en columna) -->
+                <Grid x:Name="ZonaBotones" Margin="0,8,0,0" ColumnSpacing="10" RowSpacing="8" />
+            </VerticalStackLayout>
         </Border>
     </Grid>
 </ContentPage>

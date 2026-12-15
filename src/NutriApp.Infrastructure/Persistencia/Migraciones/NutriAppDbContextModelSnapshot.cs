@@ -434,6 +434,10 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<string>("Correos")
+                        .HasMaxLength(2600)
+                        .HasColumnType("character varying(2600)");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamptz");
 
@@ -451,6 +455,13 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasDefaultValue("normal");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -466,6 +477,8 @@ namespace NutriApp.Infrastructure.Persistencia.Migraciones
                             t.HasCheckConstraint("CK_Avisos_DiasMinimosUso", "\"DiasMinimosUso\" BETWEEN 0 AND 365");
 
                             t.HasCheckConstraint("CK_Avisos_Fechas", "\"Desde\" IS NULL OR \"Hasta\" IS NULL OR \"Desde\" < \"Hasta\"");
+
+                            t.HasCheckConstraint("CK_Avisos_Tipo", "\"Tipo\" IN ('normal', 'mantenimiento', 'fin')");
                         });
                 });
 

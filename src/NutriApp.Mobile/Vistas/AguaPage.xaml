@@ -29,74 +29,72 @@
                     <!-- ACT-18: el agua se registra solo con foto. Un modelo ya entrenado (ML Kit, en el celular) verifica que
                          hay un vaso, taza o botella y se suma un vaso estándar. No se escribe ni se muestra una cantidad. -->
                     <!-- ACT-19.2: los vasos de hoy y la cámara en una sola tarjeta, con una sola línea de ayuda -->
-                    <Border Style="{StaticResource Tarjeta}">
-                        <VerticalStackLayout Spacing="10">
-                            <VerticalStackLayout Spacing="2">
-                                <HorizontalStackLayout Spacing="6">
-                                    <Label Text="{Binding AguaConsumida}" FontSize="26" FontFamily="OpenSansSemibold" />
-                                    <Label Text="{Binding AguaMeta}" FontSize="15" VerticalOptions="End" Margin="0,0,0,4" />
-                                </HorizontalStackLayout>
-                                <Label Text="{Binding EstadoVasos}" FontSize="14" TextColor="{StaticResource Texto2}">
-                                    <Label.Triggers>
-                                        <DataTrigger TargetType="Label" Binding="{Binding MetaAguaCumplida}" Value="True">
-                                            <Setter Property="TextColor" Value="{StaticResource PrimarioOscuro}" />
-                                            <Setter Property="FontFamily" Value="OpenSansSemibold" />
-                                        </DataTrigger>
-                                    </Label.Triggers>
-                                </Label>
-                            </VerticalStackLayout>
+                    <!-- ACT-23.1 · Tarjeta rediseñada: arriba un encabezado azul claro con el anillo de progreso y el resumen;
+                         abajo los vasos (dibujados a mano en DibujoAgua.cs: centrados, sin recortarse) y la cámara. -->
+                    <Border Style="{StaticResource Tarjeta}" Padding="0">
+                        <VerticalStackLayout Spacing="0">
+                            <Grid BackgroundColor="#EAF5FD" Padding="16,16,16,14" ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                                <Grid WidthRequest="86" HeightRequest="86" VerticalOptions="Center"
+                                      AutomationProperties.IsInAccessibleTree="False">
+                                    <GraphicsView x:Name="Anillo" />
+                                    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="0">
+                                        <Label Text="{Binding VasosLlenos}" FontSize="26" FontFamily="OpenSansSemibold"
+                                               TextColor="#1B5E8C" HorizontalTextAlignment="Center" />
+                                        <Label Text="{Binding VasosMeta, StringFormat='de {0}'}" FontSize="12" Margin="0,-4,0,0"
+                                               TextColor="#3E6F93" HorizontalTextAlignment="Center" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                    <Label Text="Hoy llevas" FontSize="13" TextColor="#3E6F93" />
+                                    <HorizontalStackLayout Spacing="6">
+                                        <Label Text="{Binding AguaConsumida}" FontSize="22" FontFamily="OpenSansSemibold" TextColor="#123F5F" />
+                                        <Label Text="{Binding AguaMeta}" FontSize="14" TextColor="#3E6F93" VerticalOptions="End" Margin="0,0,0,3" />
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding EstadoVasos}" FontSize="13" TextColor="{StaticResource Texto2}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding MetaAguaCumplida}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource PrimarioOscuro}" />
+                                                <Setter Property="FontFamily" Value="OpenSansSemibold" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </VerticalStackLayout>
+                            </Grid>
 
-                            <!-- ACT-22 · Los vasos de la meta: se llenan uno a uno con cada foto (el agua sube al llenarse,
-                                 AguaPage.xaml.cs). El lector de pantalla lee el resumen, no cada dibujo. -->
-                            <FlexLayout x:Name="FilaVasos" Wrap="Wrap" JustifyContent="Start" Margin="0,4,0,0"
-                                        BindableLayout.ItemsSource="{Binding Vasos}"
-                                        SemanticProperties.Description="{Binding DescripcionVasos}">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:VasoAgua">
-                                        <Grid WidthRequest="34" HeightRequest="44" Margin="0,0,8,8"
-                                              AutomationProperties.IsInAccessibleTree="False">
-                                            <!-- El agua (recortada al vaso: al llenarse sube desde abajo) -->
-                                            <Grid IsClippedToBounds="True" IsVisible="{Binding Lleno}">
-                                                <Path Data="M5.7,14 L28.3,14 L25.7,40 L8.3,40 Z" Fill="#4FA3E0" Aspect="None" />
-                                            </Grid>
-                                            <!-- El contorno del vaso -->
-                                            <Path Data="M3,2 L31,2 L27,42 L7,42 Z" Stroke="#2B7BB9" StrokeThickness="2.5"
-                                                  StrokeLineJoin="Round" Fill="Transparent" Aspect="None">
-                                                <Path.Triggers>
-                                                    <DataTrigger TargetType="Path" Binding="{Binding Vacio}" Value="True">
-                                                        <Setter Property="Stroke" Value="#A9C9E3" />
-                                                    </DataTrigger>
-                                                    <DataTrigger TargetType="Path" Binding="{Binding Extra}" Value="True">
-                                                        <Setter Property="Stroke" Value="{StaticResource PrimaryBrush}" />
-                                                    </DataTrigger>
-                                                </Path.Triggers>
-                                            </Path>
-                                        </Grid>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </FlexLayout>
-                            <Button Text="📷  Tomar foto" Style="{StaticResource BotonPrincipal}" HeightRequest="56"
-                                    Command="{Binding TomarFotoAguaComando}" />
-                            <Label Text="Cada foto de tu vaso, taza o botella suma un vaso." Style="{StaticResource Ayuda}" FontSize="13"
-                                   HorizontalTextAlignment="Center" />
-                            <Button Text="Elegir de la galería" Style="{StaticResource BotonTexto}"
-                                    Command="{Binding ElegirFotoAguaComando}" />
-                            <HorizontalStackLayout Spacing="8" IsVisible="{Binding Verificando}" vistas:Suave.Aparecer="True">
-                                <ActivityIndicator IsRunning="{Binding Verificando}" HeightRequest="20" WidthRequest="20" />
-                                <Label Text="Verificando la foto…" FontSize="13" VerticalOptions="Center" />
-                            </HorizontalStackLayout>
-                            <Label Text="{Binding ErrorAgua}" Style="{StaticResource TextoError}" />
+                            <VerticalStackLayout Padding="16,16,16,14" Spacing="10">
+                                <!-- Los vasos de la meta (se llenan uno a uno con cada foto). El lector de pantalla lee el resumen. -->
+                                <GraphicsView x:Name="DibujoVasos" HeightRequest="60"
+                                              SemanticProperties.Description="{Binding DescripcionVasos}" />
+                                <Button Text="📷  Tomar foto" Style="{StaticResource BotonPrincipal}" HeightRequest="56" Margin="0,4,0,0"
+                                        Command="{Binding TomarFotoAguaComando}" />
+                                <Label Text="Cada foto de tu vaso, taza o botella suma un vaso." Style="{StaticResource Ayuda}" FontSize="13"
+                                       HorizontalTextAlignment="Center" />
+                                <Button Text="Elegir de la galería" Style="{StaticResource BotonTexto}"
+                                        Command="{Binding ElegirFotoAguaComando}" />
+                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding Verificando}" vistas:Suave.Aparecer="True"
+                                                       HorizontalOptions="Center">
+                                    <ActivityIndicator IsRunning="{Binding Verificando}" HeightRequest="20" WidthRequest="20" />
+                                    <Label Text="Verificando la foto…" FontSize="13" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding ErrorAgua}" Style="{StaticResource TextoError}" />
+                            </VerticalStackLayout>
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- ACT-23.1: cada vaso de hoy con su gota en un círculo -->
                     <Border Style="{StaticResource Tarjeta}" IsVisible="{Binding HayAguaHoy}">
-                        <VerticalStackLayout Spacing="6">
+                        <VerticalStackLayout Spacing="8">
                             <Label Text="Vasos de hoy" Style="{StaticResource Subtitulo}" FontSize="15" />
-                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding AguaHoy}">
+                            <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding AguaHoy}">
                                 <BindableLayout.ItemTemplate>
                                     <DataTemplate x:DataType="vm:RegistroItem">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                            <Label Text="{Binding Detalle, StringFormat='💧 Vaso · {0}'}" FontSize="14" VerticalOptions="Center" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                            <Border WidthRequest="34" HeightRequest="34" StrokeThickness="0" BackgroundColor="#EAF5FD"
+                                                    StrokeShape="RoundRectangle 17" VerticalOptions="Center">
+                                                <Label Text="💧" FontSize="15" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                            <Label Grid.Column="1" Text="{Binding Detalle, StringFormat='Vaso · {0}'}" FontSize="14"
+                                                   VerticalOptions="Center" />
                                             <Button Grid.Column="2" Text="Quitar" Style="{StaticResource BotonTexto}" TextColor="{StaticResource ErrorColor}"
                                                     Command="{Binding BorrarComando}" />
                                         </Grid>

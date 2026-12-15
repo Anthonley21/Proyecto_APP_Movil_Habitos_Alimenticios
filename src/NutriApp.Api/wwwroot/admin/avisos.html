@@ -68,6 +68,34 @@
   .celular .ventana .b { display: block; width: 100%; text-align: center; padding: 11px; border-radius: 12px; font-weight: 600; font-size: 14px; margin-top: 8px; border: 1px solid var(--borde-campo); color: var(--verde-oscuro); background: #fff; }
   .celular .ventana .b.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
   .vacio { color: var(--texto3); padding: 16px 4px; }
+  /* ACT-23.1 · Correos específicos y vista previa como la ventana nueva de la app */
+  .fila-correo { display: flex; gap: 8px; }
+  .fila-correo input { flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--verde-claro); color: var(--verde-oscuro); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; font-weight: 600; max-width: 100%; }
+  .chip span { overflow-wrap: anywhere; }
+  .chip.sin-cuenta { background: var(--aviso); color: var(--aviso-texto); }
+  .chip button { min-height: 26px; width: 26px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; font-size: 16px; line-height: 1; }
+  .chip button:hover { background: rgba(0,0,0,.08); }
+  .celular .ventana .de { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--verde-oscuro); margin-bottom: 10px; }
+  .celular .ventana .de i { width: 28px; height: 28px; border-radius: 9px; background: var(--verde-claro); display: inline-flex; align-items: center; justify-content: center; font-style: normal; }
+  .celular .ventana p { max-height: 200px; overflow: auto; }
+  .celular .ventana .dos { display: flex; flex-direction: row-reverse; gap: 8px; }
+  .celular .ventana .dos .b { flex: 1; }
+  .celular .sombra { padding: 26px; background: rgba(0,0,0,.5); }
+  /* ACT-23.1 · Tipo de aviso: los de bloqueo se ven como una pantalla completa */
+  .nota-bloqueo { background: var(--aviso); color: var(--aviso-texto); border-radius: 10px; padding: 10px 12px; margin-top: 8px; font-size: 14px; }
+  .celular .ventana .de { justify-content: space-between; }
+  .celular .ventana .de .cerrar { font-size: 16px; color: var(--texto3); }
+  .celular .icono-bloqueo, .celular .comprobar { display: none; }
+  .celular.bloqueo .sombra { background: var(--fondo); }
+  .celular.bloqueo .fondo-app { display: none; }
+  .celular.bloqueo .ventana { background: transparent; box-shadow: none; text-align: center; }
+  .celular.bloqueo .ventana .de { display: none; }
+  .celular.bloqueo .ventana p { max-height: none; }
+  .celular.bloqueo .icono-bloqueo { display: flex; width: 84px; height: 84px; border-radius: 42px; margin: 0 auto 14px; background: var(--verde-claro); align-items: center; justify-content: center; font-size: 38px; }
+  .celular.bloqueo .comprobar { display: block; color: var(--verde-oscuro); font-weight: 600; font-size: 14px; margin-top: 14px; }
+  td .tipo { font-size: 12px; font-weight: 600; color: var(--aviso-texto); }
   .entrar { max-width: 420px; margin: 60px auto; }
 </style>
 </head>
@@ -109,13 +137,26 @@
       <form id="formAviso" class="tarjeta" novalidate>
         <h2 id="tituloForm">Nuevo aviso</h2>
 
+        <!-- ACT-23.1 · Tipo de aviso -->
+        <label for="tipo">Tipo de aviso</label>
+        <select id="tipo">
+          <option value="normal">Normal: una ventana después de iniciar sesión</option>
+          <option value="mantenimiento">🛠️ Mantenimiento: bloquea la app hasta que lo apagues</option>
+          <option value="fin">👋 Fin del servicio: bloquea la app</option>
+        </select>
+        <div id="notaBloqueo" class="nota-bloqueo oculto">
+          Este aviso <strong>bloquea la app para todos</strong>, incluso antes de iniciar sesión, y <strong>no se puede cerrar</strong>.
+          Desaparece solo cuando lo apagas, lo borras o pasa su fecha «Hasta». Máximo 2 activos a la vez.
+          <br><button id="plantilla" class="texto" type="button" style="padding-left:0">Usar un texto de ejemplo</button>
+        </div>
+
         <label for="titulo">Título</label>
         <input id="titulo" maxlength="80" required>
 
         <label for="texto">Mensaje <span class="ayuda">(puedes usar saltos de línea)</span></label>
         <textarea id="texto" maxlength="1000" required></textarea>
 
-        <label>Botones <span class="ayuda">(de 1 a 3)</span></label>
+        <label>Botones <span class="ayuda" id="ayudaBotones">(de 0 a 3)</span></label>
         <div id="botones"></div>
         <button id="agregarBoton" class="texto" type="button">+ Agregar botón</button>
 
@@ -130,11 +171,23 @@
           </div>
         </div>
 
+        <div id="bloqueNormal">
         <label for="dias">A quién va</label>
         <select id="publico">
           <option value="todos">A todos</option>
           <option value="dias">Solo a quienes llevan al menos N días de uso</option>
+          <option value="correos">Solo a correos específicos (por ejemplo, a ti para probarlo)</option>
         </select>
+        <div id="filaCorreos" class="oculto">
+          <label for="correo">Correos <span class="ayuda">(de cuentas de NutriApp; hasta 20. Puedes pegar varios separados por coma)</span></label>
+          <div class="fila-correo">
+            <input id="correo" type="email" list="participantes" autocomplete="off" placeholder="correo@ejemplo.com">
+            <button type="button" id="agregarCorreo">Agregar</button>
+          </div>
+          <datalist id="participantes"></datalist>
+          <div id="chipsCorreos" class="chips" aria-live="polite"></div>
+          <p id="ayudaCorreos" class="ayuda"></p>
+        </div>
         <div id="filaDias" class="oculto">
           <label for="dias">Días de uso <span class="ayuda">(días distintos en que registró comida, agua o peso)</span></label>
           <input id="dias" type="number" min="1" max="365" value="14">
@@ -145,6 +198,9 @@
           <option value="hasta">Cada vez que abre la app, hasta que toque un botón</option>
           <option value="una">Una sola vez</option>
         </select>
+
+        <p id="notaSinBotones" class="ayuda oculto">Sin botones, el aviso se muestra una sola vez y se cierra con la ✕ (o tocando fuera).</p>
+        </div>
 
         <label class="check"><input id="activo" type="checkbox" checked> Activo <span class="ayuda" style="margin:0">(apagado no se muestra a nadie, pero se conservan sus respuestas)</span></label>
 
@@ -162,9 +218,12 @@
           <div class="fondo-app"><div></div><div></div><div></div><div></div><div></div></div>
           <div class="sombra">
             <div class="ventana">
+              <div class="icono-bloqueo" id="pIcono">🛠️</div>
+              <div class="de"><span><i>📣</i> Aviso de NutriApp</span><span class="cerrar oculto" id="pCerrar">✕</span></div>
               <h3 id="pTitulo"></h3>
               <p id="pTexto"></p>
               <div id="pBotones"></div>
+              <div class="comprobar" id="pComprobar">Volver a comprobar</div>
             </div>
           </div>
         </div>
@@ -181,6 +240,8 @@
   const $ = id => document.getElementById(id);
   let avisos = [];
   let editando = null;   // id del aviso que se edita, o null si es nuevo
+  let correos = [];        // ACT-23.1: a quién va, cuando se elige «correos específicos»
+  let participantes = [];  // correos de las cuentas registradas (para sugerir y marcar los que no existen)
 
   // ---------------------------------------------------------------- clave
   const leerClave = () => { try { return sessionStorage.getItem("nutriapp_admin") || ""; } catch { return ""; } };
@@ -225,6 +286,8 @@
   async function entrar() {
     try {
       await cargar();
+      try { participantes = await llamar("GET", API + "/participantes"); } catch { participantes = []; }
+      $("participantes").innerHTML = participantes.map(c => `<option value="${texto(c)}">`).join("");
       $("pantallaEntrar").classList.add("oculto");
       $("pantallaAvisos").classList.remove("oculto");
       $("salir").classList.remove("oculto");
@@ -249,11 +312,13 @@
       if (a.id === editando) fila.classList.add("elegido");
       const cuando = a.desde || a.hasta ? `${a.desde ? "desde " + fecha(a.desde) : "ya"}${a.hasta ? "<br>hasta " + fecha(a.hasta) : ""}` : "Siempre";
       const porBoton = a.botones.map((b, i) => `${texto(b.texto)}: ${a.respuestasPorBoton[i] ?? 0}`).join("<br>");
-      fila.innerHTML = `<td><strong>${texto(a.titulo)}</strong></td>
+      const tipo = a.tipo === "mantenimiento" ? "<br><span class=\"tipo\">🛠️ Mantenimiento · bloquea</span>"
+                 : a.tipo === "fin" ? "<br><span class=\"tipo\">👋 Fin del servicio · bloquea</span>" : "";
+      fila.innerHTML = `<td><strong>${texto(a.titulo)}</strong>${tipo}</td>
         <td><span class="estado ${a.estado}">${a.estado}</span></td>
         <td>${cuando}</td>
-        <td>${a.diasMinimosUso > 0 ? "≥ " + a.diasMinimosUso + " días de uso" : "Todos"}</td>
-        <td>${a.unaSolaVez ? "Una vez" : "Hasta tocar un botón"}</td>
+        <td>${a.correos && a.correos.length ? "Solo a:<br>" + a.correos.map(c => texto(c) + (a.correosSinCuenta.includes(c) ? " ⚠️" : "")).join("<br>") : a.diasMinimosUso > 0 ? "≥ " + a.diasMinimosUso + " días de uso" : "Todos"}</td>
+        <td>${a.tipo && a.tipo !== "normal" ? "Siempre (no se cierra)" : a.unaSolaVez ? "Una vez" : "Hasta tocar un botón"}</td>
         <td>${a.unaSolaVez ? "Vistos: " + a.vistos + "<br>" : ""}${porBoton}</td>`;
       fila.addEventListener("click", () => editar(a));
       fila.addEventListener("keydown", e => { if (e.key === "Enter") editar(a); });
@@ -271,7 +336,7 @@
       const caja = document.createElement("div");
       caja.className = "boton-edit";
       caja.innerHTML = `
-        <div class="cabecera">Botón ${i + 1}<button type="button" class="texto quitar" ${lista.length === 1 ? "disabled" : ""}>Quitar</button></div>
+        <div class="cabecera">Botón ${i + 1}<button type="button" class="texto quitar">Quitar</button></div>
         <div class="campos">
           <div><label>Texto</label><input class="b-texto" maxlength="30" value="${texto(b.texto)}"></div>
           <div><label>Acción</label>
@@ -290,6 +355,11 @@
             <select class="b-pestana">${PESTANAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></div>
         </div>`;
       caja.querySelector(".b-accion").value = b.accion || "cerrar";
+      // ACT-23.1: un aviso de bloqueo no se puede cerrar: sus botones solo abren enlaces
+      if (esBloqueo()) {
+        caja.querySelectorAll(".b-accion option").forEach(o => { o.disabled = o.value !== "enlace"; });
+        caja.querySelector(".b-accion").value = "enlace";
+      }
       caja.querySelector(".b-estilo").value = b.estilo || "principal";
       if (b.accion === "pestana" && b.valor) caja.querySelector(".b-pestana").value = b.valor;
       const mostrarCampos = () => {
@@ -304,6 +374,7 @@
       cont.appendChild(caja);
     });
     $("agregarBoton").classList.toggle("oculto", lista.length >= 3);
+    ajustarFrecuencia();
   }
 
   function leerBotones() {
@@ -320,7 +391,7 @@
 
   $("agregarBoton").addEventListener("click", () => {
     const l = leerBotones();
-    if (l.length < 3) { l.push({ texto: "Ver más", accion: "enlace", valor: "", estilo: "secundario" }); dibujarBotones(l); previa(); }
+    if (l.length < 3) { l.push({ texto: esBloqueo() ? "Más información" : "Ver más", accion: "enlace", valor: "", estilo: l.length ? "secundario" : "principal" }); dibujarBotones(l); previa(); }
   });
 
   // datetime-local trabaja en hora local sin zona: se convierte a ISO (UTC) al guardar y al revés al editar
@@ -328,17 +399,98 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const aIso = local => local ? new Date(local).toISOString() : null;
 
-  $("publico").addEventListener("change", () => $("filaDias").classList.toggle("oculto", $("publico").value !== "dias"));
+  // ---------------------------------------------------------------- tipo de aviso (ACT-23.1)
+  const esBloqueo = () => $("tipo").value !== "normal";
+  const PLANTILLAS = {
+    mantenimiento: ["Estamos en mantenimiento",
+      "Estamos mejorando NutriApp. Mientras tanto no se puede usar la app.\n\nVolvemos pronto: toca «Volver a comprobar» o abre la app más tarde."],
+    fin: ["NutriApp terminó",
+      "Gracias por participar en el estudio de NutriApp. El servicio terminó y la app ya no está disponible."],
+  };
+
+  function aplicarTipo() {
+    const bloqueo = esBloqueo();
+    $("notaBloqueo").classList.toggle("oculto", !bloqueo);
+    $("bloqueNormal").classList.toggle("oculto", bloqueo);
+    $("ayudaBotones").textContent = bloqueo ? "(de 0 a 3; solo abren enlaces: este aviso no se puede cerrar)" : "(de 0 a 3)";
+    dibujarBotones(leerBotones().map(b => bloqueo && b.accion !== "enlace" ? { ...b, accion: "enlace", valor: "" } : b)
+      .filter(b => !bloqueo || b.texto !== "Entendido"));
+    previa();
+  }
+  $("tipo").addEventListener("change", aplicarTipo);
+  $("plantilla").addEventListener("click", () => {
+    const [t, m] = PLANTILLAS[$("tipo").value] || PLANTILLAS.mantenimiento;
+    $("titulo").value = t; $("texto").value = m; previa();
+  });
+
+  // Sin botones, un aviso normal solo puede ser «una sola vez» (se cierra con la ✕)
+  function ajustarFrecuencia() {
+    const sinBotones = document.querySelectorAll("#botones .boton-edit").length === 0;
+    if (sinBotones && !esBloqueo()) $("frecuencia").value = "una";
+    $("frecuencia").disabled = sinBotones && !esBloqueo();
+    $("notaSinBotones").classList.toggle("oculto", !sinBotones || esBloqueo());
+  }
+
+  function mostrarPublico() {
+    $("filaDias").classList.toggle("oculto", $("publico").value !== "dias");
+    $("filaCorreos").classList.toggle("oculto", $("publico").value !== "correos");
+  }
+  $("publico").addEventListener("change", () => { mostrarPublico(); if ($("publico").value === "correos") $("correo").focus(); });
+
+  // ---------------------------------------------------------------- correos específicos (ACT-23.1)
+  const pareceCorreo = c => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+
+  function agregarCorreos(textoEscrito) {
+    const nuevos = textoEscrito.split(/[\s,;]+/).map(c => c.trim().toLowerCase()).filter(Boolean);
+    const malos = nuevos.filter(c => !pareceCorreo(c));
+    for (const c of nuevos.filter(pareceCorreo))
+      if (!correos.includes(c) && correos.length < 20) correos.push(c);
+    dibujarCorreos();
+    $("correo").value = malos.join(", ");
+    if (malos.length) mensaje(`Revisa: ${malos.join(", ")} no parece un correo.`, "error"); else mensaje("");
+  }
+
+  function dibujarCorreos() {
+    const cont = $("chipsCorreos");
+    cont.innerHTML = "";
+    correos.forEach((c, i) => {
+      const sinCuenta = participantes.length > 0 && !participantes.includes(c);
+      const chip = document.createElement("span");
+      chip.className = "chip" + (sinCuenta ? " sin-cuenta" : "");
+      chip.innerHTML = `<span>${texto(c)}${sinCuenta ? " · sin cuenta" : ""}</span><button type="button" aria-label="Quitar ${texto(c)}">×</button>`;
+      chip.querySelector("button").addEventListener("click", () => { correos.splice(i, 1); dibujarCorreos(); });
+      cont.appendChild(chip);
+    });
+    const sin = correos.filter(c => participantes.length > 0 && !participantes.includes(c)).length;
+    $("ayudaCorreos").textContent = correos.length === 0
+      ? "Aún no agregas ningún correo."
+      : `Lo verán ${correos.length - sin} de ${correos.length} correo(s).` + (sin ? " Los marcados «sin cuenta» no tienen cuenta en NutriApp: no les llegará." : "");
+    $("agregarCorreo").disabled = correos.length >= 20;
+  }
+
+  $("agregarCorreo").addEventListener("click", () => agregarCorreos($("correo").value));
+  $("correo").addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); agregarCorreos($("correo").value); }
+  });
+  $("correo").addEventListener("paste", e => {
+    const pegado = (e.clipboardData || window.clipboardData).getData("text");
+    if (/[\s,;]/.test(pegado.trim())) { e.preventDefault(); agregarCorreos(pegado); }
+  });
+  // Al elegir una sugerencia de la lista, se agrega sola
+  $("correo").addEventListener("input", () => { const v = $("correo").value.trim().toLowerCase(); if (participantes.includes(v)) agregarCorreos(v); });
   ["titulo", "texto"].forEach(id => $(id).addEventListener("input", previa));
 
   function nuevo() {
     editando = null;
     $("tituloForm").textContent = "Nuevo aviso";
+    $("tipo").value = "normal"; $("notaBloqueo").classList.add("oculto"); $("bloqueNormal").classList.remove("oculto");
+    $("ayudaBotones").textContent = "(de 0 a 3)";
     $("titulo").value = "";
     $("texto").value = "";
     dibujarBotones([botonVacio()]);
     $("desde").value = ""; $("hasta").value = "";
-    $("publico").value = "todos"; $("dias").value = 14; $("filaDias").classList.add("oculto");
+    $("publico").value = "todos"; $("dias").value = 14;
+    correos = []; $("correo").value = ""; dibujarCorreos(); mostrarPublico();
     $("frecuencia").value = "hasta";
     $("activo").checked = true;
     $("borrar").classList.add("oculto");
@@ -350,14 +502,19 @@
   function editar(a) {
     editando = a.id;
     $("tituloForm").textContent = "Editar aviso";
+    $("tipo").value = a.tipo || "normal";
+    $("notaBloqueo").classList.toggle("oculto", !esBloqueo()); $("bloqueNormal").classList.toggle("oculto", esBloqueo());
+    $("ayudaBotones").textContent = esBloqueo() ? "(de 0 a 3; solo abren enlaces: este aviso no se puede cerrar)" : "(de 0 a 3)";
     $("titulo").value = a.titulo;
     $("texto").value = a.mensaje;
-    dibujarBotones(a.botones.length ? a.botones : [botonVacio()]);
+    dibujarBotones(a.botones);
     $("desde").value = aLocal(a.desde); $("hasta").value = aLocal(a.hasta);
-    $("publico").value = a.diasMinimosUso > 0 ? "dias" : "todos";
+    correos = [...(a.correos || [])]; $("correo").value = ""; dibujarCorreos();
+    $("publico").value = correos.length ? "correos" : a.diasMinimosUso > 0 ? "dias" : "todos";
     $("dias").value = a.diasMinimosUso > 0 ? a.diasMinimosUso : 14;
-    $("filaDias").classList.toggle("oculto", a.diasMinimosUso <= 0);
+    mostrarPublico();
     $("frecuencia").value = a.unaSolaVez ? "una" : "hasta";
+    ajustarFrecuencia();
     $("activo").checked = a.activo;
     $("borrar").classList.remove("oculto");
     mensaje("");
@@ -381,14 +538,22 @@
 
   $("formAviso").addEventListener("submit", async e => {
     e.preventDefault();
+    const bloqueo = esBloqueo();
+    if (bloqueo && $("activo").checked && !confirm("Este aviso va a BLOQUEAR la app para todas las personas (incluso antes de iniciar sesión) y no se podrá cerrar hasta que lo apagues.\n\n¿Guardarlo activo?")) return;
+    if (!bloqueo && $("publico").value === "correos") {
+      if ($("correo").value.trim()) agregarCorreos($("correo").value);
+      if (correos.length === 0) { mensaje("Agrega al menos un correo, o elige «A todos».", "error"); $("correo").focus(); return; }
+    }
     const cuerpo = {
+      tipo: $("tipo").value,
       titulo: $("titulo").value.trim(),
       mensaje: $("texto").value.trim(),
       botones: leerBotones(),
       desde: aIso($("desde").value),
       hasta: aIso($("hasta").value),
-      diasMinimosUso: $("publico").value === "dias" ? Number($("dias").value) || 0 : 0,
-      unaSolaVez: $("frecuencia").value === "una",
+      diasMinimosUso: !bloqueo && $("publico").value === "dias" ? Number($("dias").value) || 0 : 0,
+      correos: !bloqueo && $("publico").value === "correos" ? correos : [],
+      unaSolaVez: !bloqueo && $("frecuencia").value === "una",
       activo: $("activo").checked,
     };
     $("guardar").disabled = true;
@@ -398,7 +563,8 @@
       await cargar();
       const actual = avisos.find(a => a.id === editando);
       if (actual) editar(actual);
-      mensaje("Guardado. " + (cuerpo.activo ? "La app lo mostrará la próxima vez que abran Hoy." : "Está apagado: no se muestra a nadie."));
+      mensaje("Guardado. " + (!cuerpo.activo ? "Está apagado: no se muestra a nadie."
+        : bloqueo ? "La app queda bloqueada al abrirse o al volver a ella." : "La app lo mostrará la próxima vez que abran Hoy."));
     } catch (err) {
       if (err.message !== "401") mensaje(err.message, "error");
     } finally {
@@ -422,11 +588,21 @@
 
   // ---------------------------------------------------------------- vista previa
   function previa() {
+    const bloqueo = esBloqueo();
+    document.querySelector(".celular").classList.toggle("bloqueo", bloqueo);
+    $("pIcono").textContent = $("tipo").value === "fin" ? "👋" : "🛠️";
+    $("pComprobar").style.visibility = $("tipo").value === "mantenimiento" ? "visible" : "hidden";
+    $("pCerrar").classList.toggle("oculto", bloqueo || leerBotones().length > 0);
     $("pTitulo").textContent = $("titulo").value || "Título del aviso";
     $("pTexto").textContent = $("texto").value || "Aquí va el mensaje.";
     const cont = $("pBotones");
     cont.innerHTML = "";
-    for (const b of leerBotones()) {
+    const lista = leerBotones();
+    cont.className = lista.length === 2 ? "dos" : "";   // con 2 botones van lado a lado, como en la app
+    // en la app, con 2 botones el principal queda a la derecha
+    // (row-reverse: el primero queda a la derecha)
+    if (lista.length === 2 && !(lista[0].estilo === "principal" && lista[1].estilo !== "principal")) lista.reverse();
+    for (const b of lista) {
       const d = document.createElement("div");
       d.className = "b" + (b.estilo === "principal" ? " principal" : "");
       d.textContent = b.texto || "Botón";
